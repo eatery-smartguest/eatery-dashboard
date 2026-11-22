@@ -5,7 +5,7 @@ const block=n=>src.match(new RegExp('/\\*'+n+'\\*/([\\s\\S]*?)/\\*/'+n+'\\*/'))[
 const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],WK=['Sat','Sun','Mon','Tue','Wed','Thu','Fri'];
 const f=n=>Math.round(n).toLocaleString('en-US'),pct=(a,b)=>b?a/b*100:0,short=v=>String(Math.round(v)),key=(y,m)=>y*100+m;
 const mk=(months)=>{const idxOf={};months.forEach((r,i)=>idxOf[key(r.y,r.m)]=i);
-  return new Function('MN','WK','wkIdx','f','pct','short','key','idxOf','lbl',block('INS')+block('LOGIC')+';return {insights,alerts,outlook,patterns,summary,yearOutlook,payChecks,topInsights,targetShare,bridge,unusualDays,seasonIn}')
+  return new Function('MN','WK','wkIdx','f','pct','short','key','idxOf','lbl',block('INS')+block('LOGIC')+';return {insights,alerts,outlook,patterns,summary,yearOutlook,payChecks,topInsights,targetShare,bridge,unusualDays,seasonIn,pacing,calendarWeeks}')
    (MN,WK,w=>(w+1)%7,f,pct,short,key,idxOf,r=>MN[r.m-1]+' '+r.y);};
 const wdOf=(y,m,d)=>new Date(Date.UTC(y,m-1,d)).getUTCDay()||7;
 const run=(y,m,from,to,fn)=>{const o=[];for(let d=from;d<=to;d++)o.push({y,m,d,wd:wdOf(y,m,d),...fn(d)});return o};
@@ -85,3 +85,22 @@ console.log('LOGIC OK');
   assert.strictEqual(S(2026,5)[0].name,'Eid al-Adha');
 }
 console.log('analyst additions ok');
+
+// pace to target: running total, straight target line, forecast joins at the last real day
+{
+  const d=run(2026,11,1,10,()=>({total:100,guests:10})), ms=[{...rec(2026,11,d),part:true}], P=mk(ms).pacing(d,2026,11,3000);
+  assert.strictEqual(P.dim,30); assert.strictEqual(P.lastD,10); assert.strictEqual(P.soFar,1000); assert.strictEqual(Math.round(P.line[29]),3000);
+  assert.strictEqual(P.actual[9],1000); assert.strictEqual(P.actual[10],null); assert.strictEqual(P.forecast[9],1000); assert.strictEqual(Math.round(P.forecast[29]),3000);
+  assert.strictEqual(P.forecast[0],null); assert.strictEqual(Math.round(P.gap),0); assert(P.gap<=1e-9&&P.gap>=-1e-9);
+  assert.strictEqual(mk(ms).pacing(d,2026,11,0),null,'no target, no pace');
+  const full=run(2026,10,1,31,()=>({total:100,guests:10})), F=mk([rec(2026,10,full)]).pacing(full,2026,10,3000);
+  assert(F.forecast.every(v=>v===null)&&F.end===3100,'a finished month has no forecast');
+}
+// calendar: Saturday-first weeks. 1 Nov 2026 is a Sunday, so one empty cell comes first
+{
+  const d=run(2026,11,1,3,d=>({total:d*100,guests:5})), C=mk([rec(2026,11,d)]).calendarWeeks(d,2026,11);
+  assert.strictEqual(C.weeks[0][0],null); assert.strictEqual(C.weeks[0][1].d,1); assert.strictEqual(C.weeks.length,5); assert(C.weeks.every(w=>w.length===7));
+  assert.strictEqual(C.weeks.flat().filter(Boolean).length,30); assert.strictEqual(C.max,300); assert.strictEqual(C.min,100);
+  assert.strictEqual(C.weeks[0][4].total,null,'a day without data stays empty');
+}
+console.log('visual helpers ok');

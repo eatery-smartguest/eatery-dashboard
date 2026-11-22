@@ -23,3 +23,12 @@ The page is a PWA (`manifest.webmanifest` and `icons/`). Android and laptop Chro
 - **Unusual days**: days 30% or more away from the usual same weekday (the 8 before it).
 - **Season note** under Daily sales: Ramadan and Eid days in the month (approximate dates, listed in `HOLIDAYS` in the template).
 - A running month no longer shows "vs last month" or the "In short" text, which compared a few days with a full month.
+
+## Visual additions (23 Nov 2026)
+- **Sparklines** on the Sales, Guests and Average check cards (last 12 complete months).
+- **Calendar**: the month as a heat map, darker means higher sales (Saturday first).
+- **Pace to target**: running total, straight target line and forecast (needs a target in `Targets`).
+- **Waterfall** inside Growth bridge (bars start above zero, and the card says so).
+- **Shaded Ramadan and Eid days** on the Daily sales chart.
+- Everything is static: no sound, no extra animation.
+- To go back to the version before these additions: branch `backup-before-visuals` (commit aa26e9d).

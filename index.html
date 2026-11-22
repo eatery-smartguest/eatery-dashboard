@@ -92,6 +92,15 @@ tr:last-child td{border-bottom:0}
 
 .dn{display:flex;gap:22px;align-items:center;flex-wrap:wrap}.dn .list{flex:1;min-width:190px}.dn .ring b{font-size:30px}
 
+.spark{display:block;width:100%;max-width:140px;height:28px;margin-top:10px}
+.kpi .sp{margin:2px 0 0;font-size:11px}
+.wf{display:block;width:100%;max-width:360px;margin:12px 0 0}.wf text{fill:var(--muted);font-size:10px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;max-width:440px}
+.cw{color:var(--muted);font-size:10px;text-align:center}
+.cd{aspect-ratio:1;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(255,255,255,.05);min-width:0;overflow:hidden}
+.cd.e{background:none}.cd i{font-style:normal;font-size:10px;opacity:.75}.cd b{font-size:11px;font-weight:600}
+.cd.n{opacity:.45}
+
 .s6{grid-column:span 6}
 @media (max-width:900px){.s6{grid-column:span 12}}
 select{font:500 13px var(--f-body);color:var(--ink);background:var(--glass-2);border:1px solid var(--edge);border-radius:99px;padding:7px 12px;cursor:pointer}
@@ -233,7 +242,7 @@ let sel = months.map(r=>!r.part).lastIndexOf(true); if(sel<0) sel=months.length-
 /* ---------- pieces ---------- */
 const REG=[]; const reg=c=>REG.push(c)-1;
 function niceMax(v){ const p=Math.pow(10,Math.floor(Math.log10(v))); for(const s of [1,1.5,2,2.5,3,4,5,6,8,10]) if(s*p>=v*1.02) return s*p; return 10*p; }
-function lineChart({series,xlabels,fmt=short,w=640,h=230,aria='Line chart',tips,tipFmt=v=>f(v)}){
+function lineChart({series,xlabels,fmt=short,w=640,h=230,aria='Line chart',tips,tipFmt=v=>f(v),bands=[],dash=[]}){
   const L=48,R=14,T=12,B=26;
   const all=series.flatMap(s=>s.data.filter(v=>v!=null)); const max=niceMax(Math.max(...all));
   const n=xlabels.length, x=i=>L+i*(w-L-R)/Math.max(n-1,1), y=v=>T+(1-v/max)*(h-T-B);
@@ -244,11 +253,12 @@ function lineChart({series,xlabels,fmt=short,w=640,h=230,aria='Line chart',tips,
     const lastI=s.data.map(v=>v!=null).lastIndexOf(true);
     let area='';
     if(series.length===1){ const first=s.data.findIndex(v=>v!=null); area=`<path class="area" d="${d} L${x(lastI)} ${y(0)} L${x(first)} ${y(0)} Z" fill="url(#ar)"/>`; }
-    return area+`<path class="draw" d="${d}" pathLength="1" fill="none" stroke="${s.color}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(lastI)}" cy="${y(s.data[lastI])}" r="4.5" fill="${s.color}" stroke="#0c0e0f" stroke-width="2"/>`;
+    return area+`<path class="draw" d="${d}" pathLength="1"${dash.includes(si)?' stroke-dasharray="0.02 0.02" style="animation:none"':''} fill="none" stroke="${s.color}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(lastI)}" cy="${y(s.data[lastI])}" r="4.5" fill="${s.color}" stroke="#0c0e0f" stroke-width="2"/>`;
   }).join('');
   return `${series.length>1?`<div class="legend">${series.map(s=>`<span><i style="background:${s.color}"></i>${s.name}</span>`).join('')}</div>`:''}
   <svg class="chart" data-cid="${reg({mode:'line',w,h,L,R,T,B,max,n,labels:tips||xlabels,fmt:tipFmt,series:series.map(s=>({name:s.name,color:s.color,vals:s.data}))})}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${aria}">
    <defs><linearGradient id="ar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8642c" stop-opacity=".38"/><stop offset="1" stop-color="#e8642c" stop-opacity="0"/></linearGradient></defs>
+   ${bands.map(b=>{const st=(w-L-R)/Math.max(n-1,1);return `<rect x="${(x(b.a)-st/2).toFixed(1)}" y="${T}" width="${((b.b-b.a+1)*st).toFixed(1)}" height="${h-T-B}" fill="rgba(240,180,69,.11)"/>`}).join('')}
    ${ticks.map(t=>`<line x1="${L}" x2="${w-R}" y1="${y(t)}" y2="${y(t)}" stroke="rgba(255,255,255,.08)"/><text x="${L-8}" y="${y(t)+4}" text-anchor="end">${fmt(t)}</text>`).join('')}
    ${xlabels.map((t,i)=>t?`<text x="${x(i)}" y="${h-6}" text-anchor="middle">${t}</text>`:'').join('')}
    ${paths}</svg>`;
@@ -269,8 +279,11 @@ function donut(d,title,sub,hint){
 const firstInsta=(()=>{const r=months.find(x=>x.insta!=null);return r?MN[r.m-1]+' '+r.y:'—'})();
 const instaBar=(M,full)=>M.insta==null?[]:[['Instapay',pct(M.insta,M.total),'w',(full?f(M.insta)+' EGP · ':'')+pct(M.insta,M.total).toFixed(1)+'%']];
 const bars = rows => `<div class="bars">${rows.map(([n,p,c,txt])=>`<div><div class="row"><span>${n}</span><span>${txt}</span></div><div class="track"><div class="fill ${c||''}" style="width:${Math.min(100,Math.max(0,p))}%"></div></div></div>`).join('')}</div>`;
-const delta = (cur,prev) => prev ? `<span class="delta ${cur>=prev?'up':'down'}">${cur>=prev?'▲':'▼'} ${Math.abs((cur/prev-1)*100).toFixed(1)}%</span> <span class="sub">vs last month</span>` : `<span class="sub">First month in the data</span>`;
-const kpi = (l,val,sub,count) => `<div class="card glass kpi s3"><div class="l">${l}</div><div class="v" ${count||''}>${val}</div>${sub}</div>`;
+const delta = (cur,prev) => prev ? `<span class="delta ${cur>=prev?'up':'down'}">${cur>=prev?'▲':'▼'} ${Math.abs((cur/prev-1)*100).toFixed(1)}%</span> <span class="sub">vs last month</span>` : `<span class="sub">${months[sel]&&months[sel].part?'Month still running':'First month in the data'}</span>`;
+const spark=(vals,color='#e8642c')=>{vals=vals.filter(v=>v!=null); if(vals.length<3) return '';
+  const w=120,h=28,mn=Math.min(...vals),mx=Math.max(...vals),r=mx-mn||1, P=vals.map((v,i)=>[2+i*(w-4)/(vals.length-1),h-3-(v-mn)/r*(h-6)]);
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${P.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ')}" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${P[P.length-1][0].toFixed(1)}" cy="${P[P.length-1][1].toFixed(1)}" r="2.6" fill="${color}"/></svg><div class="sub sp">last ${vals.length} months</div>`};
+const kpi = (l,val,sub,count,sp) => `<div class="card glass kpi s3"><div class="l">${l}</div><div class="v" ${count||''}>${val}</div>${sub}${sp||''}</div>`;
 const cols = rows => `<div class="cols">${rows.map(([n,v,t,hi])=>`<div class="col"><b>${t}</b><div class="bar ${hi?'hi':''}" style="height:${Math.max(v,2)}%"></div><span>${n}</span></div>`).join('')}</div>`;
 const weekdayCols = (ds,field) => {
   const sum=Array(7).fill(0),cnt=Array(7).fill(0);
@@ -542,11 +555,35 @@ function seasonIn(y,m){
   const a=y*10000+m*100+1,b=y*10000+m*100+L_dim(y,m);
   return HOLIDAYS.filter(([,s,e])=>s<=b&&e>=a).map(([name,s,e])=>({name,from:Math.max(s,a)%100,to:Math.min(e,b)%100}));
 }
+
+/* running total through the month against a straight line to the target; days still to come use the usual weekday (last 8 weeks), like the month outlook */
+function pacing(days,y,m,target){
+  const dim=L_dim(y,m), ds=days.filter(x=>x.y===y&&x.m===m); if(!ds.length||!(target>0)) return null;
+  const lastD=ds[ds.length-1].d, byD={}; ds.forEach(x=>byD[x.d]=x.total);
+  const recent=days.slice(-56), by={}; recent.forEach(x=>(by[x.wd]=by[x.wd]||[]).push(x.total));
+  const all=L_mean(recent.map(x=>x.total)), actual=[], forecast=[], line=[]; let cum=0, soFar=0;
+  for(let d=1;d<=dim;d++){
+    line.push(target*d/dim);
+    if(d<=lastD){cum+=byD[d]||0; soFar=cum; actual.push(cum); forecast.push(d===lastD&&lastD<dim?cum:null);}
+    else{const w=by[L_wd(y,m,d)]; cum+=w?L_mean(w):all; actual.push(null); forecast.push(cum);}
+  }
+  return {dim,lastD,actual,forecast,line,soFar,planned:line[lastD-1],gap:soFar-line[lastD-1],end:lastD<dim?cum:soFar,target};
+}
+/* a month as weeks (Saturday first): each cell is a day with its sales, or null before the 1st and after the last day */
+function calendarWeeks(days,y,m){
+  const dim=L_dim(y,m), byD={}; days.filter(x=>x.y===y&&x.m===m).forEach(x=>byD[x.d]=x);
+  const lead=(L_wd(y,m,1)+1)%7, cells=[]; for(let i=0;i<lead;i++) cells.push(null);
+  for(let d=1;d<=dim;d++) cells.push({d,total:byD[d]?byD[d].total:null,guests:byD[d]?byD[d].guests:null});
+  while(cells.length%7) cells.push(null);
+  const weeks=[]; for(let i=0;i<cells.length;i+=7) weeks.push(cells.slice(i,i+7));
+  const vals=cells.filter(c=>c&&c.total!=null).map(c=>c.total);
+  return {weeks,max:vals.length?Math.max(...vals):0,min:vals.length?Math.min(...vals):0};
+}
 /*/LOGIC*/
 const pages = {
  overview:{title:'Overview', html(){
   const M=months[sel], P=months[sel].part?null:months[sel-1], ds=daysOf(M.y,M.m), best=ds.reduce((a,b)=>b.total>a.total?b:a), worst=ds.reduce((a,b)=>b.total<a.total?b:a);
-  const gp=pct(gapOf(M),M.total), ch=M.total/M.guests;
+  const gp=pct(gapOf(M),M.total), ch=M.total/M.guests, sp12=months.slice(0,sel+1).filter(r=>!r.part).slice(-12);
   const items=[
    [!P?'info':M.total>=P.total?'good':'bad', P?`Sales ${M.total>=P.total?'up':'down'} ${Math.abs((M.total/P.total-1)*100).toFixed(1)}%`:(M.part?'Month still running':'Sales baseline month'), P?`${short(M.total)} vs ${short(P.total)} EGP last month`:(M.part?`${short(M.total)} EGP after ${ds.length} days. See Growth bridge for a fair comparison`:'No earlier month to compare'), P?(M.total>=P.total?'Good':'Watch'):'Info'],
    [gp>3?'warn':'good', `${gp.toFixed(1)}% of sales not itemised`, `${f(gapOf(M))} EGP is not in Visa, Cash or Instapay`, gp>3?'Check':'OK'],
@@ -555,9 +592,9 @@ const pages = {
   const TI=topInsights(months,days), tc={good:'var(--good)',bad:'var(--bad)',warn:'var(--warn)',info:'var(--muted)'};
   return `
   ${TI.length?`<div class="card glass s12"><h2>Top insights</h2><div class="sub">Across all your data, up to ${dayLbl(days[days.length-1])} ${days[days.length-1].y}</div><ol class="top">${TI.map(([t,h,x])=>`<li style="--c:${tc[t]}"><b>${h}</b><span>${x}</span></li>`).join('')}</ol></div>`:''}
-  ${kpi('Sales',(M.total/1e6).toFixed(2)+'M',delta(M.total,P&&P.total),`data-count="${(M.total/1e6).toFixed(2)}" data-dec="2" data-suf="M"`)}
-  ${kpi('Guests',f(M.guests),delta(M.guests,P&&P.guests),`data-count="${M.guests}"`)}
-  ${kpi('Average check',f(ch)+' EGP',delta(ch,P&&P.total/P.guests),`data-count="${Math.round(ch)}" data-suf=" EGP"`)}
+  ${kpi('Sales',(M.total/1e6).toFixed(2)+'M',delta(M.total,P&&P.total),`data-count="${(M.total/1e6).toFixed(2)}" data-dec="2" data-suf="M"`,spark(sp12.map(r=>r.total)))}
+  ${kpi('Guests',f(M.guests),delta(M.guests,P&&P.guests),`data-count="${M.guests}"`,spark(sp12.map(r=>r.guests),'#7fb8ff'))}
+  ${kpi('Average check',f(ch)+' EGP',delta(ch,P&&P.total/P.guests),`data-count="${Math.round(ch)}" data-suf=" EGP"`,spark(sp12.map(r=>r.total/r.guests),'#4cc38a'))}
   ${kpi('Best day',short(best.total),`<span class="sub">${dayName(best)}, ${best.guests} guests</span>`)}
   ${(()=>{const T=targetShare(months,targets,sel); if(!T) return '';
     return donut(T.month,'Month target',MN[T.m-1]+' '+T.y+(T.part?' so far':''),`No target for ${MN[T.m-1]} ${T.y} yet. In the Targets tab of the sheet add a row: ${T.y}, ${T.m}, the amount.`)
@@ -578,12 +615,23 @@ const pages = {
       <div class="list"><div class="item"><span class="dot" style="background:${B.diff>=0?c.good:c.bad}"></span><p>Sales<small>${f(B.T0)} → ${f(B.T1)} EGP</small></p><b>${e(B.diff)}</b></div>
       <div class="item"><span class="dot" style="background:${B.guestEff>=0?c.good:c.bad}"></span><p>From guests<small>${f(B.G0)} → ${f(B.G1)} guests, at last year's check</small></p><b>${e(B.guestEff)}</b></div>
       <div class="item"><span class="dot" style="background:${B.checkEff>=0?c.good:c.bad}"></span><p>From average check<small>${f(B.c0)} → ${f(B.c1)} EGP per guest</small></p><b>${e(B.checkEff)}</b></div></div>
+            ${(()=>{const lv=[B.T0,B.T0+B.guestEff,B.T1], lo=Math.min(...lv), hi=Math.max(...lv), span=hi-lo; if(!(span>0)) return '';
+        const base=Math.max(0,lo-span*1.5), W=320, H=150, top=14, bot=34, bw=56, gap=(W-4*bw)/3, y=v=>top+(1-(v-base)/(hi+span*.15-base))*(H-top-bot);
+        const bars=[['Last year',0,B.T0,'#9a948b',B.T0],['Guests',B.T0,B.T0+B.guestEff,B.guestEff>=0?'#4cc38a':'#ef5b5b',B.guestEff],['Check',B.T0+B.guestEff,B.T1,B.checkEff>=0?'#4cc38a':'#ef5b5b',B.checkEff],['Now',0,B.T1,'#e8642c',B.T1]];
+        return `<svg class="wf" viewBox="0 0 ${W} ${H}" role="img" aria-label="Growth bridge from ${short(B.T0)} to ${short(B.T1)} EGP">${bars.map(([n,a,b,col,v],i)=>{const x0=i*(bw+gap), top1=y(Math.max(a||base,b||base)), bot1=y(Math.min(a||base,b||base)), isT=i===0||i===3;
+          return `<rect x="${x0}" y="${top1.toFixed(1)}" width="${bw}" height="${Math.max(2,bot1-top1).toFixed(1)}" rx="4" fill="${col}"/><text x="${x0+bw/2}" y="${(top1-4).toFixed(1)}" text-anchor="middle">${isT?short(v):(v>=0?'+':'−')+short(Math.abs(v))}</text><text x="${x0+bw/2}" y="${H-bot+16}" text-anchor="middle">${n}</text>`}).join('')}</svg><p class="note">Bars start at ${short(base)} EGP, not zero, so the changes are visible.</p>`})()}
       <p class="note">${sg(B.pct)}${Math.abs(B.pct).toFixed(1)}% in total. ${Math.abs(B.guestEff)>=Math.abs(B.checkEff)?'Mostly more or fewer guests':'Mostly a different average check'}.</p></div>`;
     const uc=`<div class="card glass ${B?'s6':'s12'}"><h2>Unusual days</h2><div class="sub">${lbl(M)}, 30% or more away from the usual same weekday</div>${U.length?`<div class="list">${U.map(x=>`<div class="item"><span class="dot" style="background:${x.dev>=0?c.good:c.bad}"></span><p>${dayName(x)}<small>${f(x.total)} EGP, usual ${f(x.usual)}</small></p><b>${sg(x.dev)}${Math.abs(x.dev*100).toFixed(0)}%</b></div>`).join('')}</div>`:'<p class="note">No day is far from its usual weekday.</p>'}</div>`;
     return bc+uc})()}
   ${P?`<div class="card glass s12"><h2>In short</h2><div class="sub">${lbl(M)} against ${lbl(P)}</div>${narrative(P,M,lbl(P),lbl(M))}</div>`:''}
-  <div class="card glass s8"><h2>Daily sales</h2><div class="sub">${lbl(M)}, EGP${(()=>{const S=seasonIn(M.y,M.m);return S.length?` · ${S.map(s=>`${s.name} ${s.from===s.to?'day '+s.from:'days '+s.from+' to '+s.to}`).join(', ')} (approximate)`:''})()}</div>${lineChart({series:[{name:'Sales',data:ds.map(x=>x.total),color:'#e8642c'}],xlabels:ds.map(x=>[1,8,15,22,ds.length].includes(x.d)?String(x.d):''),aria:'Daily sales',tips:ds.map(x=>dayName(x)+' '+MN[M.m-1]),tipFmt:v=>f(v)+' EGP'})}</div>
+  <div class="card glass s8"><h2>Daily sales</h2><div class="sub">${lbl(M)}, EGP${(()=>{const S=seasonIn(M.y,M.m);return S.length?` · ${S.map(s=>`${s.name} ${s.from===s.to?'day '+s.from:'days '+s.from+' to '+s.to}`).join(', ')} (approximate, shaded)`:''})()}</div>${lineChart({series:[{name:'Sales',data:ds.map(x=>x.total),color:'#e8642c'}],xlabels:ds.map(x=>[1,8,15,22,ds.length].includes(x.d)?String(x.d):''),aria:'Daily sales',tips:ds.map(x=>dayName(x)+' '+MN[M.m-1]),tipFmt:v=>f(v)+' EGP',bands:seasonIn(M.y,M.m).map(s=>({a:s.from-1,b:Math.min(s.to,ds.length)-1})).filter(b=>b.a<=b.b)})}</div>
   <div class="card glass s4"><h2>Needs attention</h2><div class="sub">${lbl(M)}</div><div class="list">${items.map(([c,t,s,p])=>`<div class="item"><span class="dot" style="background:${col(c)}"></span><p>${t}<small>${s}</small></p><span class="pill ${c}">${p}</span></div>`).join('')}</div></div>
+  ${(()=>{const C=calendarWeeks(days,M.y,M.m), PC=pacing(days,M.y,M.m,targets[M.y*100+M.m]);
+    const shade=v=>v==null?'':`background:rgba(232,100,44,${(.12+.78*(C.max>C.min?(v-C.min)/(C.max-C.min):.5)).toFixed(2)})`;
+    const cal=`<div class="card glass ${PC?'s5':'s12'}"><h2>Calendar</h2><div class="sub">${lbl(M)}, darker means higher sales</div><div class="cal" role="img" aria-label="Calendar of daily sales, darker is higher">${WK.map(w=>`<span class="cw">${w}</span>`).join('')}${C.weeks.flat().map(c=>!c?'<span class="cd e"></span>':`<span class="cd${c.total==null?' n':''}" style="${shade(c.total)}" title="${c.d} ${MN[M.m-1]}: ${c.total==null?'no data':f(c.total)+' EGP, '+c.guests+' guests'}"><i>${c.d}</i><b>${c.total==null?'':short(c.total)}</b></span>`).join('')}</div></div>`;
+    const pace=!PC?'':`<div class="card glass s7"><h2>Pace to target</h2><div class="sub">${lbl(M)}: running total, the target line, and the forecast to the end of the month</div>${lineChart({series:[{name:'Target line',data:PC.line,color:'#9a948b'},{name:'So far',data:PC.actual,color:'#e8642c'},{name:'Forecast',data:PC.forecast,color:'#f0b445'}],xlabels:PC.line.map((_,i)=>[1,8,15,22,PC.dim].includes(i+1)?String(i+1):''),aria:'Running sales against the target line',tips:PC.line.map((_,i)=>(i+1)+' '+MN[M.m-1]),tipFmt:v=>f(v)+' EGP',dash:[2]})}
+      <p class="note">${PC.gap>=0?'Ahead':'Behind'} the line by ${f(Math.abs(PC.gap))} EGP after ${PC.lastD} days.${PC.lastD<PC.dim?` At the usual pace the month ends near ${f(PC.end)} EGP against ${f(PC.target)}.`:''}</p></div>`;
+    return cal+pace})()}
   <div class="card glass s5"><h2>Payment mix</h2><div class="sub">Share of sales</div>${bars([['Visa',pct(M.visa,M.total),'w',pct(M.visa,M.total).toFixed(1)+'%'],['Cash',pct(M.cash,M.total),'',pct(M.cash,M.total).toFixed(1)+'%'],...instaBar(M),['Not itemised',gp,'b',gp.toFixed(1)+'%']])}</div>
   <div class="card glass s7"><h2>Average sales by weekday</h2><div class="sub">${lbl(M)}, EGP</div>${weekdayCols(ds,'total')}</div>`; }},
  sales:{title:'Sales', html(){
