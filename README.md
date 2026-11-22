@@ -17,3 +17,9 @@ Tests: `node tests/conv.test.js`, `node tests/logic.test.js`, `node tests/entry.
 
 ## Install as an app
 The page is a PWA (`manifest.webmanifest` and `icons/`). Android and laptop Chrome: menu > Install app. iPhone Safari: Share > Add to Home Screen. It still needs the internet: sales are read live from the sheet and are never stored in the app.
+
+## Analyst additions (Overview)
+- **Growth bridge**: sales change against last year split into a guest effect and an average-check effect (they add up exactly). A running month is compared day for day with the same weekdays 364 days earlier, never with a full month.
+- **Unusual days**: days 30% or more away from the usual same weekday (the 8 before it).
+- **Season note** under Daily sales: Ramadan and Eid days in the month (approximate dates, listed in `HOLIDAYS` in the template).
+- A running month no longer shows "vs last month" or the "In short" text, which compared a few days with a full month.

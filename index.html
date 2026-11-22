@@ -370,7 +370,7 @@ function insights(months,days,sel){
   const M=months[sel], out=[], ab=Math.abs, sg=v=>v>=0?'+':'−', mon=MN[M.m-1];
   const rec=(y,m)=>months[idxOf[key(y,m)]], pc=(a,b)=>(a/b-1)*100;
   const Y=rec(M.y-1,M.m);
-  if(Y){
+  if(Y&&!M.part){
     const d=M.total-Y.total, gE=(M.guests-Y.guests)*(Y.total/Y.guests), cE=d-gE;
     out.push([d>=0?'good':'bad',`Vs ${mon} ${Y.y}`,`Sales ${sg(d)}${ab(pc(M.total,Y.total)).toFixed(1)}%`,
       `${ab(gE)>=ab(cE)?'Mostly guests':'Mostly average check'}: guests ${sg(M.guests-Y.guests)}${ab(pc(M.guests,Y.guests)).toFixed(1)}%, average check ${sg(M.total/M.guests-Y.total/Y.guests)}${ab(pc(M.total/M.guests,Y.total/Y.guests)).toFixed(1)}%.`]);
@@ -509,16 +509,49 @@ function targetShare(months,targets,sel){
   const yearSoFar=months.filter(r=>r.y===M.y&&r.m<=M.m).reduce((s,r)=>s+r.total,0);
   return {y:M.y,m:M.m,part:!!M.part,month:one(M.total,targets[M.y*100+M.m]),year:one(yearSoFar,targets[M.y*100])};
 }
+
+/* growth bridge: this month against the same weekdays last year (364 days back). A running month is compared day for day, so 7 days never meet a full month.
+   Sales change = guest effect (more or fewer guests at last year's check) + check effect (a different check for this year's guests). The two add up exactly. */
+function bridge(months,days,sel){
+  const M=months[sel]; if(!M) return null;
+  const cur=days.filter(x=>x.y===M.y&&x.m===M.m); if(!cur.length) return null;
+  let prior;
+  if(M.part){const byK={}; days.forEach(x=>byK[L_key(x)]=x); prior=cur.map(x=>byK[L_add(L_key(x),-364)]); if(prior.some(x=>!x)) return null;}
+  else{prior=days.filter(x=>x.y===M.y-1&&x.m===M.m); if(!prior.length) return null;}
+  const T1=L_sum(cur,'total'),T0=L_sum(prior,'total'),G1=L_sum(cur,'guests'),G0=L_sum(prior,'guests'); if(!(G0>0&&G1>0&&T0>0)) return null;
+  const c1=T1/G1,c0=T0/G0;
+  return {part:!!M.part,n:cur.length,T1,T0,G1,G0,c1,c0,diff:T1-T0,pct:(T1/T0-1)*100,guestEff:(G1-G0)*c0,checkEff:(c1-c0)*G1,from:prior[0],to:prior[prior.length-1]};
+}
+/* days of a month far from their usual weekday (the 8 same weekdays before it): at least 30% away, strongest first */
+function unusualDays(days,y,m){
+  const out=[];
+  days.forEach((x,i)=>{
+    if(x.y!==y||x.m!==m) return;
+    const same=days.slice(0,i).filter(z=>z.wd===x.wd).slice(-8); if(same.length<4) return;
+    const usual=L_mean(same.map(z=>z.total)); if(!(usual>0)) return;
+    const dev=x.total/usual-1; if(Math.abs(dev)>=.3) out.push({...x,usual,dev});
+  });
+  return out.sort((a,b)=>Math.abs(b.dev)-Math.abs(a.dev)).slice(0,5);
+}
+/* Ramadan and the two Eids (approximate dates) that fall inside a month, as day numbers */
+const HOLIDAYS=[['Ramadan',20240311,20240409],['Eid al-Fitr',20240410,20240412],['Eid al-Adha',20240616,20240619],
+  ['Ramadan',20250301,20250329],['Eid al-Fitr',20250330,20250401],['Eid al-Adha',20250606,20250609],
+  ['Ramadan',20260218,20260319],['Eid al-Fitr',20260320,20260322],['Eid al-Adha',20260527,20260530],
+  ['Ramadan',20270208,20270309],['Eid al-Fitr',20270310,20270312],['Eid al-Adha',20270516,20270519]];
+function seasonIn(y,m){
+  const a=y*10000+m*100+1,b=y*10000+m*100+L_dim(y,m);
+  return HOLIDAYS.filter(([,s,e])=>s<=b&&e>=a).map(([name,s,e])=>({name,from:Math.max(s,a)%100,to:Math.min(e,b)%100}));
+}
 /*/LOGIC*/
 const pages = {
  overview:{title:'Overview', html(){
-  const M=months[sel], P=months[sel-1], ds=daysOf(M.y,M.m), best=ds.reduce((a,b)=>b.total>a.total?b:a), worst=ds.reduce((a,b)=>b.total<a.total?b:a);
+  const M=months[sel], P=months[sel].part?null:months[sel-1], ds=daysOf(M.y,M.m), best=ds.reduce((a,b)=>b.total>a.total?b:a), worst=ds.reduce((a,b)=>b.total<a.total?b:a);
   const gp=pct(gapOf(M),M.total), ch=M.total/M.guests;
   const items=[
-   [P&&M.total>=P.total?'good':'bad', P?`Sales ${M.total>=P.total?'up':'down'} ${Math.abs((M.total/P.total-1)*100).toFixed(1)}%`:'Sales baseline month', P?`${short(M.total)} vs ${short(P.total)} EGP last month`:'No earlier month to compare', P&&M.total>=P.total?'Good':'Watch'],
+   [!P?'info':M.total>=P.total?'good':'bad', P?`Sales ${M.total>=P.total?'up':'down'} ${Math.abs((M.total/P.total-1)*100).toFixed(1)}%`:(M.part?'Month still running':'Sales baseline month'), P?`${short(M.total)} vs ${short(P.total)} EGP last month`:(M.part?`${short(M.total)} EGP after ${ds.length} days. See Growth bridge for a fair comparison`:'No earlier month to compare'), P?(M.total>=P.total?'Good':'Watch'):'Info'],
    [gp>3?'warn':'good', `${gp.toFixed(1)}% of sales not itemised`, `${f(gapOf(M))} EGP is not in Visa, Cash or Instapay`, gp>3?'Check':'OK'],
    ['warn', `Weakest day: ${dayName(worst)}`, `${f(worst.total)} EGP, ${worst.guests} guests`, 'Low']];
-  const col=c=>({good:'var(--good)',bad:'var(--bad)',warn:'var(--warn)'}[c]);
+  const col=c=>({good:'var(--good)',bad:'var(--bad)',warn:'var(--warn)',info:'var(--muted)'}[c]);
   const TI=topInsights(months,days), tc={good:'var(--good)',bad:'var(--bad)',warn:'var(--warn)',info:'var(--muted)'};
   return `
   ${TI.length?`<div class="card glass s12"><h2>Top insights</h2><div class="sub">Across all your data, up to ${dayLbl(days[days.length-1])} ${days[days.length-1].y}</div><ol class="top">${TI.map(([t,h,x])=>`<li style="--c:${tc[t]}"><b>${h}</b><span>${x}</span></li>`).join('')}</ol></div>`:''}
@@ -540,8 +573,16 @@ const pages = {
       <div class="item"><p>Forecast for the month<small>${out.yoy==null?'if the last 8 weeks repeat':(out.yoy>=0?'+':'−')+Math.abs(out.yoy).toFixed(1)+'% vs same month last year'}</small></p><b>${f(out.forecast)}</b></div></div>
       ${out.target?bars([['Progress to the '+f(out.target)+' target',out.pctTarget,out.hit?'w':'b',out.pctTarget.toFixed(0)+'%']])+`<p class="note">${out.hit?'On track':'Behind'}: you need ${f(out.need)} EGP a day for the last ${out.left} days (now ${f(out.avgSoFar)}).</p>`:`<p class="note">Add a target for ${out.label} in the Targets tab of the sheet to see progress.</p>`}`;
     return A+`<div class="card glass s6"><h2>Month outlook</h2>${body}</div>`})()}
+  ${(()=>{const B=bridge(months,days,sel), U=unusualDays(days,M.y,M.m), c={good:'var(--good)',bad:'var(--bad)'}, sg=v=>v>=0?'+':'−', e=v=>sg(v)+f(Math.abs(v)), dl=x=>dayLbl(x)+' '+x.y;
+    const bc=!B?'':`<div class="card glass s6"><h2>Growth bridge</h2><div class="sub">${B.part?`${B.n} days of ${lbl(M)} against the same weekdays last year (${dl(B.from)} to ${dl(B.to)})`:`${lbl(M)} against ${MN[M.m-1]} ${M.y-1}`}</div>
+      <div class="list"><div class="item"><span class="dot" style="background:${B.diff>=0?c.good:c.bad}"></span><p>Sales<small>${f(B.T0)} → ${f(B.T1)} EGP</small></p><b>${e(B.diff)}</b></div>
+      <div class="item"><span class="dot" style="background:${B.guestEff>=0?c.good:c.bad}"></span><p>From guests<small>${f(B.G0)} → ${f(B.G1)} guests, at last year's check</small></p><b>${e(B.guestEff)}</b></div>
+      <div class="item"><span class="dot" style="background:${B.checkEff>=0?c.good:c.bad}"></span><p>From average check<small>${f(B.c0)} → ${f(B.c1)} EGP per guest</small></p><b>${e(B.checkEff)}</b></div></div>
+      <p class="note">${sg(B.pct)}${Math.abs(B.pct).toFixed(1)}% in total. ${Math.abs(B.guestEff)>=Math.abs(B.checkEff)?'Mostly more or fewer guests':'Mostly a different average check'}.</p></div>`;
+    const uc=`<div class="card glass ${B?'s6':'s12'}"><h2>Unusual days</h2><div class="sub">${lbl(M)}, 30% or more away from the usual same weekday</div>${U.length?`<div class="list">${U.map(x=>`<div class="item"><span class="dot" style="background:${x.dev>=0?c.good:c.bad}"></span><p>${dayName(x)}<small>${f(x.total)} EGP, usual ${f(x.usual)}</small></p><b>${sg(x.dev)}${Math.abs(x.dev*100).toFixed(0)}%</b></div>`).join('')}</div>`:'<p class="note">No day is far from its usual weekday.</p>'}</div>`;
+    return bc+uc})()}
   ${P?`<div class="card glass s12"><h2>In short</h2><div class="sub">${lbl(M)} against ${lbl(P)}</div>${narrative(P,M,lbl(P),lbl(M))}</div>`:''}
-  <div class="card glass s8"><h2>Daily sales</h2><div class="sub">${lbl(M)}, EGP</div>${lineChart({series:[{name:'Sales',data:ds.map(x=>x.total),color:'#e8642c'}],xlabels:ds.map(x=>[1,8,15,22,ds.length].includes(x.d)?String(x.d):''),aria:'Daily sales',tips:ds.map(x=>dayName(x)+' '+MN[M.m-1]),tipFmt:v=>f(v)+' EGP'})}</div>
+  <div class="card glass s8"><h2>Daily sales</h2><div class="sub">${lbl(M)}, EGP${(()=>{const S=seasonIn(M.y,M.m);return S.length?` · ${S.map(s=>`${s.name} ${s.from===s.to?'day '+s.from:'days '+s.from+' to '+s.to}`).join(', ')} (approximate)`:''})()}</div>${lineChart({series:[{name:'Sales',data:ds.map(x=>x.total),color:'#e8642c'}],xlabels:ds.map(x=>[1,8,15,22,ds.length].includes(x.d)?String(x.d):''),aria:'Daily sales',tips:ds.map(x=>dayName(x)+' '+MN[M.m-1]),tipFmt:v=>f(v)+' EGP'})}</div>
   <div class="card glass s4"><h2>Needs attention</h2><div class="sub">${lbl(M)}</div><div class="list">${items.map(([c,t,s,p])=>`<div class="item"><span class="dot" style="background:${col(c)}"></span><p>${t}<small>${s}</small></p><span class="pill ${c}">${p}</span></div>`).join('')}</div></div>
   <div class="card glass s5"><h2>Payment mix</h2><div class="sub">Share of sales</div>${bars([['Visa',pct(M.visa,M.total),'w',pct(M.visa,M.total).toFixed(1)+'%'],['Cash',pct(M.cash,M.total),'',pct(M.cash,M.total).toFixed(1)+'%'],...instaBar(M),['Not itemised',gp,'b',gp.toFixed(1)+'%']])}</div>
   <div class="card glass s7"><h2>Average sales by weekday</h2><div class="sub">${lbl(M)}, EGP</div>${weekdayCols(ds,'total')}</div>`; }},
@@ -553,7 +594,7 @@ const pages = {
   <div class="card glass s5"><h2>Top 5 days</h2><div class="sub">${lbl(M)}</div><div class="list">${top.map((x,i)=>`<div class="item"><span class="pill">${i+1}</span><p>${dayName(x)}<small>${x.guests} guests</small></p><b>${f(x.total)}</b></div>`).join('')}</div></div>
   <div class="card glass s7"><h2>Last 7 days of the month</h2><div class="sub">Sales, guests and average check</div><div class="tablewrap"><table><thead><tr><th>Day</th><th>Sales</th><th>Guests</th><th>Avg check</th></tr></thead><tbody>${last.map(x=>`<tr><td>${dayName(x)}</td><td>${f(x.total)}</td><td>${x.guests}</td><td>${f(x.total/x.guests)}</td></tr>`).join('')}</tbody></table></div></div>`; }},
  guests:{title:'Guests', html(){
-  const M=months[sel], P=months[sel-1], ds=daysOf(M.y,M.m), busy=ds.reduce((a,b)=>b.guests>a.guests?b:a);
+  const M=months[sel], P=months[sel].part?null:months[sel-1], ds=daysOf(M.y,M.m), busy=ds.reduce((a,b)=>b.guests>a.guests?b:a);
   return `
   ${kpi('Guests',f(M.guests),delta(M.guests,P&&P.guests),`data-count="${M.guests}"`)}
   ${kpi('Guests per day',f(M.guests/ds.length),`<span class="sub">${ds.length} days</span>`,`data-count="${Math.round(M.guests/ds.length)}"`)}

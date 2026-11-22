@@ -5,7 +5,7 @@ const block=n=>src.match(new RegExp('/\\*'+n+'\\*/([\\s\\S]*?)/\\*/'+n+'\\*/'))[
 const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],WK=['Sat','Sun','Mon','Tue','Wed','Thu','Fri'];
 const f=n=>Math.round(n).toLocaleString('en-US'),pct=(a,b)=>b?a/b*100:0,short=v=>String(Math.round(v)),key=(y,m)=>y*100+m;
 const mk=(months)=>{const idxOf={};months.forEach((r,i)=>idxOf[key(r.y,r.m)]=i);
-  return new Function('MN','WK','wkIdx','f','pct','short','key','idxOf','lbl',block('INS')+block('LOGIC')+';return {insights,alerts,outlook,patterns,summary,yearOutlook,payChecks,topInsights,targetShare}')
+  return new Function('MN','WK','wkIdx','f','pct','short','key','idxOf','lbl',block('INS')+block('LOGIC')+';return {insights,alerts,outlook,patterns,summary,yearOutlook,payChecks,topInsights,targetShare,bridge,unusualDays,seasonIn}')
    (MN,WK,w=>(w+1)%7,f,pct,short,key,idxOf,r=>MN[r.m-1]+' '+r.y);};
 const wdOf=(y,m,d)=>new Date(Date.UTC(y,m-1,d)).getUTCDay()||7;
 const run=(y,m,from,to,fn)=>{const o=[];for(let d=from;d<=to;d++)o.push({y,m,d,wd:wdOf(y,m,d),...fn(d)});return o};
@@ -58,3 +58,30 @@ T=ts(tm,{202602:150},1);assert.strictEqual(T.month.over,50);assert.strictEqual(T
 T=ts(tm,{},0);assert.strictEqual(T.month,null);assert.strictEqual(T.year,null);
 T=ts(tm,{202600:1000},1);assert.strictEqual(T.year.achieved,300,'year counts only up to the selected month');
 console.log('LOGIC OK');
+
+// growth bridge: guest effect + check effect add up exactly; a running month meets the same weekdays (364 days back), not a full month
+{
+  const a=run(2025,10,1,31,()=>({total:100,guests:10})), b=run(2026,10,1,31,()=>({total:180,guests:12}));
+  const ms=[rec(2025,10,a),rec(2026,10,b)], Lb=mk(ms), B=Lb.bridge(ms,[...a,...b],1);
+  assert.strictEqual(B.diff,2480); assert(Math.abs(B.guestEff+B.checkEff-B.diff)<1e-6,'bridge adds up');
+  assert(B.guestEff>0&&B.checkEff>0); assert.strictEqual(Lb.bridge(ms,[...a,...b],0),null,'no earlier year');
+  // running Nov 2026, 7 days: compared with the 7 days 364 days before, not with all of Nov 2025
+  const n25=run(2025,11,1,30,()=>({total:100,guests:10})), n26=run(2026,11,1,7,()=>({total:140,guests:10}));
+  const mm=[rec(2025,11,n25),{...rec(2026,11,n26),part:true}], Bp=mk(mm).bridge(mm,[...n25,...n26],1);
+  assert.strictEqual(Bp.n,7); assert.strictEqual(Bp.T0,700); assert.strictEqual(Bp.T1,980); assert(!/NaN/.test(JSON.stringify(Bp)));
+  // a running month is never compared with the full month in the key insights
+  assert(!mk(mm).insights(mm,[...n25,...n26],1).some(x=>/Vs Nov 2025/.test(x[1])),'no part-vs-full insight');
+}
+// unusual days: one collapsed Friday is flagged, normal days are not
+{
+  const d=run(2026,10,1,31,()=>({total:100,guests:10})); d[30]={...d[30],total:20};
+  const U=mk([rec(2026,10,d)]).unusualDays(d,2026,10); assert.strictEqual(U.length,1); assert.strictEqual(U[0].d,31); assert(U[0].dev<-.7);
+  assert.strictEqual(mk([rec(2026,10,oct)]).unusualDays(oct,2026,10).length,0);
+}
+// seasons: Ramadan 2026 starts 18 Feb; Eid al-Fitr 20-22 Mar; May has Eid al-Adha; November has none
+{
+  const S=mk([rec(2026,10,oct)]).seasonIn; assert.deepStrictEqual(S(2026,2),[{name:'Ramadan',from:18,to:28}]);
+  assert.deepStrictEqual(S(2026,3).map(x=>x.name),['Ramadan','Eid al-Fitr']); assert.strictEqual(S(2026,11).length,0);
+  assert.strictEqual(S(2026,5)[0].name,'Eid al-Adha');
+}
+console.log('analyst additions ok');
