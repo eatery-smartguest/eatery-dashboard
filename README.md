@@ -47,3 +47,8 @@ Removed duplicates: Overview "In short" (covered by KPI deltas and Growth bridge
 
 ## Periods moved into Years
 The separate "Periods" page is now a toggle at the top of the Years page ("By month and year" / "Custom periods"). Old `#periods` links still work and open that view.
+
+## Months and Years are separate pages
+- **Months**: one month against the same month of another year (In short, what went up/down, all numbers, daily charts, weekday table) plus the "Custom periods" toggle.
+- **Years**: whole-year results only: year growth (sales, guests, average check), what drove it, month-by-month growth, growth table, and "Every month, every year" with the metric switch.
+Old `#periods` links open Months > Custom periods.
