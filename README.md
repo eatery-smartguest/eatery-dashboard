@@ -71,3 +71,7 @@ Daily sales now has a 7-day average line over the faint daily line. Overview has
 ## Forecast range and statistical unusual days
 - Month outlook and the forecast number now show a likely range. It comes from how far the weekday forecast has been off over the same number of days in the last 240 days (outside Ramadan and Eid), 5th to 95th percentile. Checked on 63 past cut points (day 7, 14, 21 of each month since Feb 2025): the month ended inside the range 49 times (78%); most misses were Ramadan months or December. A note appears when Ramadan or Eid falls in the rest of the month. The forecast itself now ignores Ramadan and Eid days in its 8-week reference.
 - Unusual days: each day against the median of the last 8 same weekdays outside Ramadan and Eid, flagged when 3 times further than their robust spread (MAD, with a 10% floor). Ramadan/Eid days are labelled. Test: `tests/forecast.test.js`. Backup branch: `backup-before-forecast-range`.
+
+## Weekday by month and Guests or price (Details > Patterns)
+- "Weekday by month": heat map of average sales per day, weekday against the last 12 full months.
+- "Guests or price": each of the last 12 months against the same month last year, guests per day and average check with their changes, and which one moved more. Backup branch: `backup-before-heat-mix`.
