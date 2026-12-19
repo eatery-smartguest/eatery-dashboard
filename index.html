@@ -1098,7 +1098,7 @@ const MESSAGE_LABELS={
   insta:['insta','instapay','انستا','انستاباي','إنستا','إنستاباي'],
   guests:['guest','guests','avg','ضيوف','الضيوف','عددالضيوف','جيست']};
 const BRANCH_WORDS=['october','اكتوبر','أكتوبر','فرعاكتوبر','فرعأكتوبر'];
-const westernDigits=t=>t.replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-0x0660)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-0x06F0));
+const westernDigits=t=>t.replace(/[\u060C\u066C\u201A\uFF0C]/g,',').replace(/\u066B/g,'.').replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-0x0660)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-0x06F0));
 const pad2=n=>String(n).padStart(2,'0');
 function parseDailyMessage(text){
   const values={date:'',total:'',visa:'',cash:'',insta:'',guests:''}, found=[], unknown=[];

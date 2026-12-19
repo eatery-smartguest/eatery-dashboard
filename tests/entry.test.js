@@ -17,3 +17,11 @@ assert.ok(validateEntry({...ok,total:'-5'},T).errors.total,'negative');
 assert.ok(validateEntry({...ok,visa:'abc'},T).errors.visa,'not a number');
 assert.ok(validateEntry({...ok,total:'6000000'},T).errors.total,'typo guard');
 console.log('ENTRY OK');
+
+// Arabic comma / thousands separator (copied from phones) must still parse
+{
+  const r=parseDailyMessage('Instapay 3\u060C579.00\nTotal. 404\u066C676.60');
+  const assert=require('assert');
+  assert.strictEqual(r.values.insta,'3579.00'); assert.strictEqual(r.values.total,'404676.60'); assert.deepStrictEqual(r.unknown,[]);
+  console.log('ENTRY arabic-comma OK');
+}
