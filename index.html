@@ -407,7 +407,7 @@ const I18N=(()=>{
    [/^(.+) (\d+)% or more away from the usual same weekday$/,'$1 بعيد بنسبة $2% أو أكثر عن المعتاد لنفس اليوم',1],
    [/^([\d,]+) EGP, usual ([\d,]+)$/,'$1 جنيه، المعتاد $2',1],
    [/^(.+), 30% or more away from the usual same weekday$/,'$1، بعيد بنسبة 30% أو أكثر عن المعتاد لنفس اليوم',1],
-   [/^(.+), EGP( · .+)?$/,(m,a,s)=>`${a}، بالجنيه${s?s.replace(' · ',' · ').replace(/(Ramadan)/,'رمضان').replace(/Eid al-Fitr/,'عيد الفطر').replace(/Eid al-Adha/,'عيد الأضحى').replace(/\(approximate, shaded\)/,'(تقريبي، مظلل)').replace(/days? (\d+) to (\d+)/,'الأيام من $1 إلى $2').replace(/day (\d+)/,'يوم $1'):''}`,1],
+   [/^(.+), EGP( · .+)?$/,(m,a,s)=>`${a}، بالجنيه${s?s.replace(' · ',' · ').replace(/(Ramadan)/,'رمضان').replace(/Eid al-Fitr/,'عيد الفطر').replace(/Eid al-Adha/,'عيد الأضحى').replace(/\(shaded\)/,'(مظلل)').replace(/days? (\d+) to (\d+)/,'الأيام من $1 إلى $2').replace(/day (\d+)/,'يوم $1'):''}`,1],
    [/^(.+), darker means higher sales$/,'$1، الأغمق يعني مبيعات أعلى',1],
    [/^(.+): running total, the target line, and the forecast to the end of the month$/,'$1: الإجمالي التراكمي وخط الهدف والتوقع حتى آخر الشهر',1],
    [/^(Ahead|Behind) the line by ([\d,]+) EGP after (\d+) days\.( At the usual pace the month ends near ([\d,]+) EGP against ([\d,]+)\.)?$/,(m,w,g,d,x,e,t)=>`${w==='Ahead'?'متقدم':'متأخر'} عن الخط بمقدار ${g} جنيه بعد ${d} يوم.${x?` بالوتيرة المعتادة سينتهي الشهر قرب ${e} جنيه مقابل ${t}.`:''}`,1],
@@ -427,7 +427,7 @@ const I18N=(()=>{
    [/^(.+), (.+)\. (\w+) is highlighted\.$/,'$1، $2. $3 مظلل.',1],
    [/^(.+) across the year$/,(m,x)=>(D[x]||x)+' على مدار السنة',1],
    [/^(\d{4}) vs (\d{4})$/,'$1 مقابل $2',1],
-   [/^Period A is the base and Period B is compared against it\. Ramadan dates are approximate and can be off by a day\.$/,'الفترة أ هي الأساس والفترة ب تُقارن بها. تواريخ رمضان تقريبية وقد تختلف بيوم.',1],
+   [/^Period A is the base and Period B is compared against it\. Ramadan and Eid dates follow Dar al-Ifta in Egypt\.$/,'الفترة أ هي الأساس والفترة ب تُقارن بها. تواريخ رمضان والعيد حسب دار الإفتاء المصرية.',1],
    [/^A: (.+) to (.+) \((\d+) days\)\. B: (.+) to (.+) \((\d+) days\)\.$/,'أ: من $1 إلى $2 ($3 يوم). ب: من $4 إلى $5 ($6 يوم).',1],
    [/^A: (.+) to (.+)$/,'أ: من $1 إلى $2',1],[/^B: (.+) to (.+)$/,'ب: من $1 إلى $2',1],
    [/^Pick dates between (.+) and (.+), with each start before its end\.$/,'اختر تواريخ بين $1 و$2، وبداية كل فترة قبل نهايتها.',1],
@@ -437,7 +437,7 @@ const I18N=(()=>{
    [/^Average per day\. The last column is the most recent (\d+) months\.$/,'المتوسط في اليوم. العمود الأخير لآخر $1 شهرًا.',1],
    [/^Sales per day by calendar month\. (\d+) is an average month of the same year\.$/,'المبيعات في اليوم حسب الشهر. الرقم $1 يمثل الشهر المتوسط في نفس السنة.',1],
    [/^(\d+) · (\d+) yr$/,'$1 · $2 سنة',1],
-   [/^Average per day during the fast against the (\d+) days before\. Dates are approximate\.$/,'المتوسط اليومي خلال الصيام مقابل ال$1 يومًا السابقة. التواريخ تقريبية.',1],
+   [/^Average per day during the fast against the (\d+) days before\. Dates follow Dar al-Ifta in Egypt\.$/,'المتوسط اليومي خلال الصيام مقابل ال$1 يومًا السابقة. التواريخ حسب دار الإفتاء المصرية.',1],
    [/^Days where Visa \+ Cash \+ Instapay is more than ([\d,]+) EGP away from the total$/,'الأيام التي يبعد فيها مجموع الفيزا + الكاش + إنستاباي أكثر من $1 جنيه عن الإجمالي',1],
    [/^A minus means the payments are more than the total\. Round differences like (.+) or (.+) are often a typing slip in the daily message\.$/,'الإشارة السالبة تعني أن المدفوعات أكثر من الإجمالي. الفروق المستديرة مثل $1 أو $2 غالبًا خطأ كتابة في رسالة اليوم.',1],
    [/^Instapay as % of sales, from (.+)$/,'إنستاباي كنسبة من المبيعات، من $1',1],
@@ -751,7 +751,7 @@ function outlook(months,days,targets){
 }
 
 /* best and worst days, weekdays, season, Ramadan */
-const RAMADAN=[[2024,20240311,20240409],[2025,20250301,20250329],[2026,20260218,20260319]];   // approximate start and end of the fast
+const RAMADAN=[[2024,20240311,20240409],[2025,20250301,20250330],[2026,20260219,20260319]];   // Egypt (Dar al-Ifta): first and last day of the fast
 function patterns(months,days){
   const real=days.filter(x=>x.total>0&&x.guests>0), sorted=[...real].sort((a,b)=>b.total-a.total);
   const wdStat=ds=>{const by={};ds.forEach(x=>(by[x.wd]=by[x.wd]||[]).push(x));
@@ -844,11 +844,11 @@ function unusualDays(days,y,m){
   });
   return out.sort((a,b)=>Math.abs(b.dev)-Math.abs(a.dev)).slice(0,5);
 }
-/* Ramadan and the two Eids (approximate dates) that fall inside a month, as day numbers */
+/* Ramadan and the two Eids (Egypt dates) that fall inside a month, as day numbers */
 const HOLIDAYS=[['Ramadan',20240311,20240409],['Eid al-Fitr',20240410,20240412],['Eid al-Adha',20240616,20240619],
-  ['Ramadan',20250301,20250329],['Eid al-Fitr',20250330,20250401],['Eid al-Adha',20250606,20250609],
-  ['Ramadan',20260218,20260319],['Eid al-Fitr',20260320,20260322],['Eid al-Adha',20260527,20260530],
-  ['Ramadan',20270208,20270309],['Eid al-Fitr',20270310,20270312],['Eid al-Adha',20270516,20270519]];
+  ['Ramadan',20250301,20250330],['Eid al-Fitr',20250331,20250402],['Eid al-Adha',20250606,20250609],
+  ['Ramadan',20260219,20260319],['Eid al-Fitr',20260320,20260322],['Eid al-Adha',20260527,20260530],
+  ['Ramadan',20270208,20270309],['Eid al-Fitr',20270310,20270312],['Eid al-Adha',20270517,20270520]];   // 2024 to 2026 as announced in Egypt; 2027 is expected, check when announced
 function seasonIn(y,m){
   const a=y*10000+m*100+1,b=y*10000+m*100+L_dim(y,m);
   return HOLIDAYS.filter(([,s,e])=>s<=b&&e>=a).map(([name,s,e])=>({name,from:Math.max(s,a)%100,to:Math.min(e,b)%100}));
@@ -1011,7 +1011,7 @@ const pages = {
       <p class="note">${sg(B.pct)}${Math.abs(B.pct).toFixed(1)}% in total. ${Math.abs(B.guestEff)>=Math.abs(B.checkEff)?'Mostly more or fewer guests':'Mostly a different average check'}.</p></div>`;
     const uc=`<div class="card glass ${B?'s6':'s12'}"><h2>Unusual days</h2><div class="sub">${lbl(M)}, 30% or more away from the usual same weekday</div>${U.length?`<div class="list">${U.map(x=>`<div class="item"><span class="dot" style="background:${x.dev>=0?c.good:c.bad}"></span><p>${dayName(x)}<small>${f(x.total)} EGP, usual ${f(x.usual)}</small></p><b>${sg(x.dev)}${Math.abs(x.dev*100).toFixed(0)}%</b></div>`).join('')}</div>`:'<p class="note">No day is far from its usual weekday.</p>'}</div>`;
     return bc+uc})()}
-  <div class="card glass s8"><h2>Daily sales</h2><div class="sub">${lbl(M)}, EGP${(()=>{const S=seasonIn(M.y,M.m);return S.length?` · ${S.map(s=>`${s.name} ${s.from===s.to?'day '+s.from:'days '+s.from+' to '+s.to}`).join(', ')} (approximate, shaded)`:''})()}</div>${lineChart({series:[{name:'Sales',data:ds.map(x=>x.total),color:'#e8642c'}],xlabels:ds.map(x=>[1,8,15,22,ds.length].includes(x.d)?String(x.d):''),aria:'Daily sales',tips:ds.map(x=>dayName(x)+' '+MN[M.m-1]),tipFmt:v=>f(v)+' EGP',bands:seasonIn(M.y,M.m).map(s=>({a:s.from-1,b:Math.min(s.to,ds.length)-1})).filter(b=>b.a<=b.b)})}</div>
+  <div class="card glass s8"><h2>Daily sales</h2><div class="sub">${lbl(M)}, EGP${(()=>{const S=seasonIn(M.y,M.m);return S.length?` · ${S.map(s=>`${s.name} ${s.from===s.to?'day '+s.from:'days '+s.from+' to '+s.to}`).join(', ')} (shaded)`:''})()}</div>${lineChart({series:[{name:'Sales',data:ds.map(x=>x.total),color:'#e8642c'}],xlabels:ds.map(x=>[1,8,15,22,ds.length].includes(x.d)?String(x.d):''),aria:'Daily sales',tips:ds.map(x=>dayName(x)+' '+MN[M.m-1]),tipFmt:v=>f(v)+' EGP',bands:seasonIn(M.y,M.m).map(s=>({a:s.from-1,b:Math.min(s.to,ds.length)-1})).filter(b=>b.a<=b.b)})}</div>
   <div class="card glass s4"><h2>Needs attention</h2><div class="sub">${lbl(M)}</div><div class="list">${items.map(([c,t,s,p])=>`<div class="item"><span class="dot" style="background:${col(c)}"></span><p>${t}<small>${s}</small></p><span class="pill ${c}">${p}</span></div>`).join('')}</div></div>
   ${(()=>{const C=calendarWeeks(days,M.y,M.m), PC=pacing(days,M.y,M.m,targets[M.y*100+M.m]);
     const shade=v=>v==null?'':`background:rgba(232,100,44,${(.12+.78*(C.max>C.min?(v-C.min)/(C.max-C.min):.5)).toFixed(2)})`;
@@ -1045,7 +1045,7 @@ const pages = {
   const A=mk(per.as,per.ae), B=mk(per.bs,per.be);
   const inp=(id,key,label)=>`<label for="${id}">${label}</label><input type="date" id="${id}" data-per="${key}" value="${kIso(per[key])}" min="${kIso(firstK)}" max="${kIso(lastK)}">`;
   const pre=[['last7','Last 7 days vs the 7 before'],['last30','Last 30 days vs the 30 before'],['lastyear','Period B vs the same dates last year'],['ramadan','Ramadan 2026 vs 2025']];
-  const controls=`<div class="card glass s12"><div class="cmpbar">${inp('pa1','as','Period A from')}${inp('pa2','ae','to')}${inp('pb1','bs','Period B from')}${inp('pb2','be','to')}</div><div class="seg" style="margin:14px 0 0;flex-wrap:wrap" role="group" aria-label="Quick choices">${pre.map(([k,n])=>`<button type="button" data-preset="${k}" aria-pressed="false">${n}</button>`).join('')}</div><p class="note">Period A is the base and Period B is compared against it. Ramadan dates are approximate and can be off by a day.</p></div>`;
+  const controls=`<div class="card glass s12"><div class="cmpbar">${inp('pa1','as','Period A from')}${inp('pa2','ae','to')}${inp('pb1','bs','Period B from')}${inp('pb2','be','to')}</div><div class="seg" style="margin:14px 0 0;flex-wrap:wrap" role="group" aria-label="Quick choices">${pre.map(([k,n])=>`<button type="button" data-preset="${k}" aria-pressed="false">${n}</button>`).join('')}</div><p class="note">Period A is the base and Period B is compared against it. Ramadan and Eid dates follow Dar al-Ifta in Egypt.</p></div>`;
   if(!A||!B||per.ae<per.as||per.be<per.bs) return controls+`<div class="card glass s12"><h2>No data for these dates</h2><div class="sub">Pick dates between ${kLabel(firstK)} and ${kLabel(lastK)}, with each start before its end.</div></div>`;
   const nA=A.ds.length, nB=B.ds.length, la='Period A', lb='Period B';
   const R=[['Sales',A.total,B.total,f,' EGP'],['Guests',A.guests,B.guests,f,''],['Average check',A.total/A.guests,B.total/B.guests,f,' EGP'],['Sales per day',A.total/nA,B.total/nB,f,' EGP'],['Guests per day',A.guests/nA,B.guests/nB,f,''],['Best day sales',mxf(A.ds,'total'),mxf(B.ds,'total'),f,' EGP'],['Weakest day sales',mnf(A.ds,'total'),mnf(B.ds,'total'),f,' EGP'],['Best day guests',mxf(A.ds,'guests'),mxf(B.ds,'guests'),f,'']];
@@ -1068,7 +1068,7 @@ const pages = {
   <div class="card glass s6"><h2>Weakest 5 days</h2><div class="sub">All time, days with sales and guests</div><div class="list">${T.bottom.map(li).join('')}</div></div>
   <div class="card glass s12"><h2>Weekdays</h2><div class="sub">Average per day. The last column is the most recent 12 months.</div><div class="tablewrap"><table><thead><tr><th>Day</th><th>Sales, all time</th><th>Guests, all time</th><th>Sales, last 12 months</th><th>Days counted</th></tr></thead><tbody>${T.wdAll.map(r=>`<tr><td>${WK[wkIdx(r.wd)]}</td><td>${f(r.t)}</td><td>${f(r.g)}</td><td>${yr[r.wd]?f(yr[r.wd].t):'—'}</td><td>${r.n}</td></tr>`).join('')}</tbody></table></div></div>
   <div class="card glass s6"><h2>Season</h2><div class="sub">Sales per day by calendar month. 100 is an average month of the same year.</div>${bars(T.season.map(r=>[MN[r.m-1],r.idx/mx*100,r.idx>=100?'w':'',r.idx.toFixed(0)+' · '+r.n+' yr']))}</div>
-  <div class="card glass s6"><h2>Ramadan</h2><div class="sub">Average per day during the fast against the 30 days before. Dates are approximate.</div>${T.ram.length?`<div class="tablewrap"><table><thead><tr><th>Year</th><th>Sales a day</th><th>Guests a day</th></tr></thead><tbody>${T.ram.map(r=>`<tr><td>${r.y}</td><td>${f(r.t)} ${yoyTxt(r.t,r.tb)}</td><td>${f(r.g)} ${yoyTxt(r.g,r.gb)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">Not enough days around Ramadan in the data.</p>'}</div>`; }},
+  <div class="card glass s6"><h2>Ramadan</h2><div class="sub">Average per day during the fast against the 30 days before. Dates follow Dar al-Ifta in Egypt.</div>${T.ram.length?`<div class="tablewrap"><table><thead><tr><th>Year</th><th>Sales a day</th><th>Guests a day</th></tr></thead><tbody>${T.ram.map(r=>`<tr><td>${r.y}</td><td>${f(r.t)} ${yoyTxt(r.t,r.tb)}</td><td>${f(r.g)} ${yoyTxt(r.g,r.gb)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">Not enough days around Ramadan in the data.</p>'}</div>`; }},
  payments:{title:'Payments', html(){
   const M=months[sel], gp=pct(gapOf(M),M.total);
   return `
