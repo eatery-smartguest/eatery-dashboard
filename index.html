@@ -268,6 +268,7 @@ const I18N=(()=>{
   'Days counted':'أيام محسوبة','Sales, all time':'المبيعات، كل الفترة','Guests, all time':'الضيوف، كل الفترة','Sales a day':'المبيعات في اليوم','Guests a day':'الضيوف في اليوم',
   'Period A':'الفترة أ','Period B':'الفترة ب','Momentum':'الزخم','Rank':'الترتيب','Payments ':'المدفوعات','Weakest day sales':'مبيعات أضعف يوم','Best day sales':'مبيعات أفضل يوم',
   'Best day guests':'ضيوف أفضل يوم','Sales per day':'المبيعات في اليوم','Visa share of sales':'نسبة الفيزا من المبيعات','Cash share of sales':'نسبة الكاش من المبيعات',
+  'By month and year':'بالشهر والسنة','Custom periods':'فترات مخصصة','View':'العرض',
   'Year growth':'نمو السنة','What drove the change':'إيه اللي حرّك التغيير','Sales change split into guests and average check, in EGP':'تغيّر المبيعات مقسوم بين الضيوف ومتوسط الفاتورة، بالجنيه','From the number of guests':'من عدد الضيوف','From the average check':'من متوسط الفاتورة','More guests did more of the work':'زيادة الضيوف كان لها الدور الأكبر','A higher average check did more of the work':'ارتفاع متوسط الفاتورة كان له الدور الأكبر','Growth is steady':'النمو ثابت','Growth is speeding up':'النمو بيتسارع','Growth is slowing down':'النمو بيتباطأ','Growth month by month':'النمو شهرًا بشهر','Growth table':'جدول النمو','Total':'الإجمالي','Monthly growth of sales, guests and average check':'النمو الشهري للمبيعات والضيوف ومتوسط الفاتورة',
   'Same month last year':'نفس الشهر السنة الماضية','Above last year':'فوق السنة الماضية','Remaining to match last year':'المتبقي ليساوي السنة الماضية','Last year, full month':'السنة الماضية، الشهر كامل','Last year, same days':'السنة الماضية، نفس الأيام',
   'Month still running':'الشهر لسه شغال','Sales baseline month':'شهر الأساس للمبيعات','No earlier month to compare':'لا يوجد شهر سابق للمقارنة','Nothing here':'لا شيء هنا','Nothing unusual':'لا شيء غير معتاد',
@@ -583,6 +584,7 @@ const dayName = x => WK[wkIdx(x.wd)]+' '+x.d;
 
 const METRICS={sales:{name:'Sales',val:r=>r.total,fmt:short,unit:'EGP'},guests:{name:'Guests',val:r=>r.guests,fmt:short,unit:''},check:{name:'Average check',val:r=>r.total/r.guests,fmt:v=>f(v),unit:'EGP'}};
 let metric='sales';
+let cview='months';
 const cmp={m:months[months.length-1].m,b:months[months.length-1].y,a:months[months.length-1].y-1,mode:'date'};
 function normCmp(){const ys=YRS.filter(y=>monthRec(y,cmp.m)); if(!ys.includes(cmp.b)) cmp.b=ys[ys.length-1]; if(!ys.includes(cmp.a)||cmp.a===cmp.b) cmp.a=ys.find(y=>y!==cmp.b)||cmp.b;}
 const monthRec=(y,m)=>{const i=idxOf[key(y,m)];return i==null?null:months[i]};
@@ -947,6 +949,8 @@ const pages = {
   <div class="card glass s12"><h2>Average guests by weekday</h2><div class="sub">${lbl(M)}</div>${weekdayCols(ds,'guests')}</div>`; }},
 
  compare:{title:'Compare years',nav:'Years', html(){
+  const tog=`<div class="card glass s12"><div class="seg" role="group" aria-label="View"><button type="button" data-cview="months" aria-pressed="${cview==='months'}">By month and year</button><button type="button" data-cview="periods" aria-pressed="${cview==='periods'}">Custom periods</button></div></div>`;
+  if(cview==='periods') return tog+pages.periods.html();
   normCmp();
   const yrs=YRS.filter(y=>monthRec(y,cmp.m)), mon=MN[cmp.m-1], ya=cmp.a, yb=cmp.b;
   const opt=(arr,v,lab)=>arr.map(x=>`<option value="${x}"${x===v?' selected':''}>${lab?lab(x):x}</option>`).join('');
@@ -1005,9 +1009,9 @@ const pages = {
   const seg=`<div class="seg" role="group" aria-label="Metric">${Object.keys(METRICS).map(k=>`<button type="button" data-metric="${k}" aria-pressed="${k===metric}">${METRICS[k].name}</button>`).join('')}</div>`;
   const rows=MN.map((n,i)=>{const v=YRS.map(y=>mv(monthRec(y,i+1)));const c=(a,b)=>a!=null&&b?yoyTxt(a,b):'<span class="sub">—</span>';
     return `<tr class="${i+1===cmp.m?'sel':''}"><td>${n}</td>${v.map(x=>`<td>${x==null?'—':f(x)}</td>`).join('')}<td>${c(v[1],v[0])}</td><td>${c(v[2],v[1])}</td></tr>`}).join('');
-  return `${controls}${yearBlock}<div class="card glass s12"><h2>In short</h2><div class="sub">${mon} ${yb} compared with ${mon} ${ya}</div>${narrative(ra,rb,mon+' '+ya,mon+' '+yb)}</div>${side(rose,'What went up','good')}${side(fell,'What went down','bad')}${table}${headToHead(cmp.m,ya,yb,cmp.mode)}
+  return `${tog}${controls}${yearBlock}<div class="card glass s12"><h2>In short</h2><div class="sub">${mon} ${yb} compared with ${mon} ${ya}</div>${narrative(ra,rb,mon+' '+ya,mon+' '+yb)}</div>${side(rose,'What went up','good')}${side(fell,'What went down','bad')}${table}${headToHead(cmp.m,ya,yb,cmp.mode)}
   <div class="card glass s12"><h2>Every month, every year</h2><div class="sub">${X.name}${X.unit?', '+X.unit:''}. ${mon} is highlighted.</div>${seg}<div class="tablewrap"><table><thead><tr><th>Month</th>${YRS.map(y=>`<th>${y}</th>`).join('')}<th>2025 vs 2024</th><th>2026 vs 2025</th></tr></thead><tbody>${rows}</tbody></table></div></div>`; }},
- periods:{title:'Custom periods',nav:'Periods', html(){
+ periods:{title:'Custom periods',nav:'Periods',hide:true, html(){
   const mk=(s,e)=>{const ds=days.filter(x=>{const k=dk(x);return k>=s&&k<=e});return ds.length?{ds,total:ds.reduce((a,x)=>a+x.total,0),guests:ds.reduce((a,x)=>a+x.guests,0)}:null};
   const A=mk(per.as,per.ae), B=mk(per.bs,per.be);
   const inp=(id,key,label)=>`<label for="${id}">${label}</label><input type="date" id="${id}" data-per="${key}" value="${kIso(per[key])}" min="${kIso(firstK)}" max="${kIso(lastK)}">`;
@@ -1055,7 +1059,7 @@ const icons = {
   payments:'<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10.5h18M7 15h3"/>'
 };
 const nav=document.getElementById('nav'), view=document.getElementById('view'), monthSel=document.getElementById('month');
-nav.innerHTML=Object.keys(pages).map(k=>`<a href="#${k}" data-k="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${icons[k]}</svg>${pages[k].nav||pages[k].title}</a>`).join('');
+nav.innerHTML=Object.keys(pages).filter(k=>!pages[k].hide).map(k=>`<a href="#${k}" data-k="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${icons[k]}</svg>${pages[k].nav||pages[k].title}</a>`).join('');
 monthSel.innerHTML=months.map((r,i)=>`<option value="${i}">${lbl(r)}</option>`).reverse().join('');
 monthSel.value=String(sel);
 const last=months[months.length-1];
@@ -1122,7 +1126,7 @@ function go(k,first,force){
 }
 view.addEventListener('change',e=>{const pi=e.target.closest('[data-per]');if(pi){if(pi.value){per[pi.dataset.per]=isoK(pi.value);go(current,false,true)}return}
   const s=e.target.closest('[data-cmp]');if(s){cmp[s.dataset.cmp]=s.dataset.cmp==='mode'?s.value:+s.value;go(current,false,true)}});
-view.addEventListener('click',e=>{const b=e.target.closest('[data-metric]');if(b){metric=b.dataset.metric;go(current,false,true)}const pb=e.target.closest('[data-preset]');if(pb){Object.assign(per,PRE[pb.dataset.preset]());go(current,false,true)}});
+view.addEventListener('click',e=>{const cv=e.target.closest('[data-cview]');if(cv){cview=cv.dataset.cview;go(current,false,true);return}const b=e.target.closest('[data-metric]');if(b){metric=b.dataset.metric;go(current,false,true)}const pb=e.target.closest('[data-preset]');if(pb){Object.assign(per,PRE[pb.dataset.preset]());go(current,false,true)}});
 monthSel.addEventListener('change',()=>{sel=+monthSel.value;{const r=months[sel];cmp.m=r.m;cmp.b=r.y;cmp.a=r.y-1}go(current,false,true)});
 document.getElementById('print').addEventListener('click',()=>print());
 document.getElementById('copy').addEventListener('click',async e=>{
@@ -1130,8 +1134,9 @@ document.getElementById('copy').addEventListener('click',async e=>{
   try{ await navigator.clipboard.writeText(t); b.textContent='Copied'; }catch(x){ prompt('Copy this text',t); }
   setTimeout(()=>b.textContent='Copy summary',1600);
 });
-addEventListener('hashchange',()=>go(location.hash.slice(1)));
-go(location.hash.slice(1)||'overview',true);
+const route=h=>{if(h==='periods'){cview='periods';location.replace('#compare');return 'compare'}return h};
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);go(route(h),false,h==='periods')});
+go(route(location.hash.slice(1))||'overview',true);
 }
 
 /*ENTRY*/

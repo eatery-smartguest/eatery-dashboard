@@ -44,3 +44,6 @@ Two selected years compared over the full months present in both: growth % of sa
 
 ## Cleanup (2026-12-19)
 Removed duplicates: Overview "In short" (covered by KPI deltas and Growth bridge), Overview "Average sales by weekday" (kept in Patterns), Years "across the year" chart (the metric switch now sits on "Every month, every year"; the chart is on Sales and Guests pages).
+
+## Periods moved into Years
+The separate "Periods" page is now a toggle at the top of the Years page ("By month and year" / "Custom periods"). Old `#periods` links still work and open that view.
