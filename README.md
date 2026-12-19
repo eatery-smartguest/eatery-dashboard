@@ -57,3 +57,7 @@ Old `#periods` links open Months > Custom periods.
 - Years: "Without Ramadan and Eid" (per-day sales, guests, check outside the fast and Eid al-Fitr) and "Ramadan against Ramadan".
 - Months: when the two months hold 4+ different days of Ramadan/Eid, a card compares them per day without those days.
 Dates are the approximate ones in HOLIDAYS / RAMADAN.
+
+## Three pages
+Overview, Comparisons (Months / Years / Custom periods toggle) and Details (Sales / Guests / Patterns / Payments toggle). Old hashes (#sales, #guests, #patterns, #payments, #months, #years, #periods) still open the right view.
+Ramadan and Eid dates follow Egypt's Dar al-Ifta (2027 is expected, check when announced).

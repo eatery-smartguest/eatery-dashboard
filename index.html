@@ -268,6 +268,7 @@ const I18N=(()=>{
   'Days counted':'أيام محسوبة','Sales, all time':'المبيعات، كل الفترة','Guests, all time':'الضيوف، كل الفترة','Sales a day':'المبيعات في اليوم','Guests a day':'الضيوف في اليوم',
   'Period A':'الفترة أ','Period B':'الفترة ب','Momentum':'الزخم','Rank':'الترتيب','Payments ':'المدفوعات','Weakest day sales':'مبيعات أضعف يوم','Best day sales':'مبيعات أفضل يوم',
   'Best day guests':'ضيوف أفضل يوم','Sales per day':'المبيعات في اليوم','Visa share of sales':'نسبة الفيزا من المبيعات','Cash share of sales':'نسبة الكاش من المبيعات',
+  'Comparisons':'المقارنات','Details':'التفاصيل','Years':'السنوات','Patterns':'الأنماط','Payments':'المدفوعات',
   'By month':'بالشهر','Months':'الشهور','Compare months':'مقارنة الشهور','Choose two different years above.':'اختر سنتين مختلفتين من فوق.','Custom periods':'فترات مخصصة','View':'العرض',
   'Without Ramadan and Eid':'من غير رمضان والعيد','Ramadan against Ramadan':'رمضان مقابل رمضان','Ramadan changes this comparison':'رمضان بيغيّر المقارنة دي','Sales a day':'المبيعات في اليوم','Guests a day':'الضيوف في اليوم','One of the months has no normal days to compare.':'أحد الشهرين ما فيهوش أيام عادية للمقارنة.',
   'Ramadan and Eid days':'أيام رمضان والعيد',
@@ -592,7 +593,7 @@ const dayName = x => WK[wkIdx(x.wd)]+' '+x.d;
 
 const METRICS={sales:{name:'Sales',val:r=>r.total,fmt:short,unit:'EGP'},guests:{name:'Guests',val:r=>r.guests,fmt:short,unit:''},check:{name:'Average check',val:r=>r.total/r.guests,fmt:v=>f(v),unit:'EGP'}};
 let metric='sales';
-let cview='months';
+let cview='months', dview='sales';
 const cmp={m:months[months.length-1].m,b:months[months.length-1].y,a:months[months.length-1].y-1,mode:'date'};
 function normCmp(){const ys=YRS.filter(y=>monthRec(y,cmp.m)); if(!ys.includes(cmp.b)) cmp.b=ys[ys.length-1]; if(!ys.includes(cmp.a)||cmp.a===cmp.b) cmp.a=ys.find(y=>y!==cmp.b)||cmp.b;}
 const monthRec=(y,m)=>{const i=idxOf[key(y,m)];return i==null?null:months[i]};
@@ -883,8 +884,7 @@ const rate=ds=>{const n=ds.length; if(!n) return null; const t=ds.reduce((a,x)=>
 const rateRows=(A,B)=>[['Sales a day',A.s,B.s],['Guests a day',A.g,B.g],['Average check',A.c,B.c]].map(([l,a,b])=>`<div class="item"><span class="dot" style="background:var(--${b>=a?'good':'bad'})"></span><p>${l}<small>${f(a)} → ${f(b)}</small></p><b class="delta ${b>=a?'up':'down'}">${(b>=a?'+':'−')+Math.abs((b/a-1)*100).toFixed(1)}%</b></div>`).join('');
 function cmpPage(kind){
   const isY=kind==='years';
-  const tog=isY?'':`<div class="card glass s12"><div class="seg" role="group" aria-label="View"><button type="button" data-cview="months" aria-pressed="${cview==='months'}">By month</button><button type="button" data-cview="periods" aria-pressed="${cview==='periods'}">Custom periods</button></div></div>`;
-  if(!isY&&cview==='periods') return tog+pages.periods.html();
+  const tog='';
   if(!isY) normCmp();
   const yrs=isY?YRS:YRS.filter(y=>monthRec(y,cmp.m)), mon=MN[cmp.m-1], ya=cmp.a, yb=cmp.b;
   const opt=(arr,v,lab)=>arr.map(x=>`<option value="${x}"${x===v?' selected':''}>${lab?lab(x):x}</option>`).join('');
@@ -1020,14 +1020,14 @@ const pages = {
       <p class="note">${PC.gap>=0?'Ahead':'Behind'} the line by ${f(Math.abs(PC.gap))} EGP after ${PC.lastD} days.${PC.lastD<PC.dim?` At the usual pace the month ends near ${f(PC.end)} EGP against ${f(PC.target)}.`:''}</p></div>`;
     return cal+pace})()}
   <div class="card glass s12"><h2>Payment mix</h2><div class="sub">Share of sales</div>${bars([['Visa',pct(M.visa,M.total),'w',pct(M.visa,M.total).toFixed(1)+'%'],['Cash',pct(M.cash,M.total),'',pct(M.cash,M.total).toFixed(1)+'%'],...instaBar(M),['Not itemised',gp,'b',gp.toFixed(1)+'%']])}</div>`; }},
- sales:{title:'Sales', html(){
+ sales:{title:'Sales',hide:true, html(){
   const M=months[sel], ds=daysOf(M.y,M.m), top=[...ds].sort((a,b)=>b.total-a.total).slice(0,5), last=ds.slice(-7).reverse();
   const yrs=[2024,2025,2026], cl={2024:'#9a948b',2025:'#f0b445',2026:'#e8642c'};
   return `
   <div class="card glass s12"><h2>Sales by month</h2><div class="sub">Year over year, EGP</div>${lineChart({series:yrs.map(y=>({name:String(y),color:cl[y],data:MN.map((_,i)=>{const k=idxOf[key(y,i+1)];return k==null?null:months[k].total})})),xlabels:MN,aria:'Monthly sales by year',h:260,tipFmt:v=>f(v)+' EGP'})}</div>
   <div class="card glass s5"><h2>Top 5 days</h2><div class="sub">${lbl(M)}</div><div class="list">${top.map((x,i)=>`<div class="item"><span class="pill">${i+1}</span><p>${dayName(x)}<small>${x.guests} guests</small></p><b>${f(x.total)}</b></div>`).join('')}</div></div>
   <div class="card glass s7"><h2>Last 7 days of the month</h2><div class="sub">Sales, guests and average check</div><div class="tablewrap"><table><thead><tr><th>Day</th><th>Sales</th><th>Guests</th><th>Avg check</th></tr></thead><tbody>${last.map(x=>`<tr><td>${dayName(x)}</td><td>${f(x.total)}</td><td>${x.guests}</td><td>${f(x.total/x.guests)}</td></tr>`).join('')}</tbody></table></div></div>`; }},
- guests:{title:'Guests', html(){
+ guests:{title:'Guests',hide:true, html(){
   const M=months[sel], P=months[sel].part?null:months[sel-1], ds=daysOf(M.y,M.m), busy=ds.reduce((a,b)=>b.guests>a.guests?b:a);
   return `
   ${kpi('Guests',f(M.guests),delta(M.guests,P&&P.guests),`data-count="${M.guests}"`)}
@@ -1038,8 +1038,9 @@ const pages = {
   <div class="card glass s6"><h2>Average check by month</h2><div class="sub">EGP per guest</div>${lineChart({series:[{name:'Avg check',data:months.map(r=>r.total/r.guests),color:'#4cc38a'}],xlabels:mLabels,aria:'Average check by month',tips:months.map(lbl),tipFmt:v=>f(v)+' EGP'})}</div>
   <div class="card glass s12"><h2>Average guests by weekday</h2><div class="sub">${lbl(M)}</div>${weekdayCols(ds,'guests')}</div>`; }},
 
- months:{title:'Compare months',nav:'Months', html(){ return cmpPage('months'); }},
- compare:{title:'Compare years',nav:'Years', html(){ return cmpPage('years'); }},
+ compare:{title:'Comparisons',nav:'Comparisons', html(){
+  const b=(k,l)=>`<button type="button" data-cview="${k}" aria-pressed="${cview===k}">${l}</button>`;
+  return `<div class="card glass s12"><div class="seg" role="group" aria-label="View">${b('months','Months')}${b('years','Years')}${b('periods','Custom periods')}</div></div>`+(cview==='periods'?pages.periods.html():cmpPage(cview)); }},
  periods:{title:'Custom periods',nav:'Periods',hide:true, html(){
   const mk=(s,e)=>{const ds=days.filter(x=>{const k=dk(x);return k>=s&&k<=e});return ds.length?{ds,total:ds.reduce((a,x)=>a+x.total,0),guests:ds.reduce((a,x)=>a+x.guests,0)}:null};
   const A=mk(per.as,per.ae), B=mk(per.bs,per.be);
@@ -1060,7 +1061,7 @@ const pages = {
   <div class="card glass s6"><h2>Daily sales</h2><div class="sub">Day 1 of each period lined up</div>${ov('total',short,'Daily sales in both periods',' EGP')}</div>
   <div class="card glass s6"><h2>Daily guests</h2><div class="sub">Day 1 of each period lined up</div>${ov('guests',v=>f(v),'Daily guests in both periods','')}</div>
   ${weekdayTable(A.ds,B.ds,la,lb)}`; }},
- patterns:{title:'Patterns', html(){
+ patterns:{title:'Patterns',hide:true, html(){
   const T=patterns(months,days), li=(x,i)=>`<div class="item"><span class="pill">${i+1}</span><p>${dayLbl(x)} ${x.y}<small>${x.guests} guests</small></p><b>${f(x.total)}</b></div>`;
   const yr=Object.fromEntries(T.wdYear.map(r=>[r.wd,r])), mx=Math.max(...T.season.map(r=>r.idx));
   return `
@@ -1069,20 +1070,24 @@ const pages = {
   <div class="card glass s12"><h2>Weekdays</h2><div class="sub">Average per day. The last column is the most recent 12 months.</div><div class="tablewrap"><table><thead><tr><th>Day</th><th>Sales, all time</th><th>Guests, all time</th><th>Sales, last 12 months</th><th>Days counted</th></tr></thead><tbody>${T.wdAll.map(r=>`<tr><td>${WK[wkIdx(r.wd)]}</td><td>${f(r.t)}</td><td>${f(r.g)}</td><td>${yr[r.wd]?f(yr[r.wd].t):'—'}</td><td>${r.n}</td></tr>`).join('')}</tbody></table></div></div>
   <div class="card glass s6"><h2>Season</h2><div class="sub">Sales per day by calendar month. 100 is an average month of the same year.</div>${bars(T.season.map(r=>[MN[r.m-1],r.idx/mx*100,r.idx>=100?'w':'',r.idx.toFixed(0)+' · '+r.n+' yr']))}</div>
   <div class="card glass s6"><h2>Ramadan</h2><div class="sub">Average per day during the fast against the 30 days before. Dates follow Dar al-Ifta in Egypt.</div>${T.ram.length?`<div class="tablewrap"><table><thead><tr><th>Year</th><th>Sales a day</th><th>Guests a day</th></tr></thead><tbody>${T.ram.map(r=>`<tr><td>${r.y}</td><td>${f(r.t)} ${yoyTxt(r.t,r.tb)}</td><td>${f(r.g)} ${yoyTxt(r.g,r.gb)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">Not enough days around Ramadan in the data.</p>'}</div>`; }},
- payments:{title:'Payments', html(){
+ payments:{title:'Payments',hide:true, html(){
   const M=months[sel], gp=pct(gapOf(M),M.total);
   return `
   <div class="card glass s6"><h2>Cash share</h2><div class="sub">Cash as % of sales</div>${lineChart({series:[{name:'Cash',data:months.map(r=>r.part?null:pct(r.cash,r.total)),color:'#f0b445'}],xlabels:mLabels,fmt:v=>v.toFixed(0)+'%',aria:'Cash share by month',tips:months.map(lbl),tipFmt:v=>v.toFixed(1)+'%'})}</div>
   <div class="card glass s6"><h2>Not itemised</h2><div class="sub">Sales minus Visa, Cash and Instapay, % of sales</div>${lineChart({series:[{name:'Not itemised',data:months.map(r=>r.part?null:pct(gapOf(r),r.total)),color:'#ef5b5b'}],xlabels:mLabels,fmt:v=>v.toFixed(0)+'%',aria:'Not itemised share by month',tips:months.map(lbl),tipFmt:v=>v.toFixed(1)+'%'})}</div>
   ${(()=>{const pc=payChecks(days); return `<div class="card glass s12"><h2>Payment checks</h2><div class="sub">Days where Visa + Cash + Instapay is more than 1,000 EGP away from the total</div>${pc.length?`<div class="tablewrap"><table><thead><tr><th>Day</th><th>Total</th><th>Visa</th><th>Cash</th><th>Instapay</th><th>Difference</th></tr></thead><tbody>${pc.map(x=>`<tr><td>${dayLbl(x)} ${x.y}</td><td>${f(x.total)}</td><td>${f(x.visa)}</td><td>${f(x.cash)}</td><td>${x.insta==null?'—':f(x.insta)}</td><td style="color:${x.gap<0?'var(--bad)':'var(--warn)'}">${x.gap<0?'−':'+'}${f(Math.abs(x.gap))}</td></tr>`).join('')}</tbody></table></div><p class="note">A minus means the payments are more than the total. Round differences like 30,000 or 60,000 are often a typing slip in the daily message.</p>`:'<p class="note">Every day with a payment split adds up to its total.</p>'}</div>`})()}
   <div class="card glass s12"><h2>Instapay share</h2><div class="sub">Instapay as % of sales, from ${firstInsta}</div>${lineChart({series:[{name:'Instapay',data:months.map(r=>r.insta==null||r.part?null:pct(r.insta,r.total)),color:'#4cc38a'}],xlabels:mLabels,fmt:v=>v.toFixed(0)+'%',aria:'Instapay share by month',tips:months.map(lbl),tipFmt:v=>v.toFixed(1)+'%'})}</div>
-  <div class="card glass s12"><h2>${lbl(M)} breakdown</h2><div class="sub">Total ${f(M.total)} EGP</div>${bars([['Visa',pct(M.visa,M.total),'w',f(M.visa)+' EGP · '+pct(M.visa,M.total).toFixed(1)+'%'],['Cash',pct(M.cash,M.total),'',f(M.cash)+' EGP · '+pct(M.cash,M.total).toFixed(1)+'%'],...instaBar(M,1),['Not itemised',gp,'b',f(gapOf(M))+' EGP · '+gp.toFixed(1)+'%']])}<p class="note">Instapay is recorded from ${firstInsta}. Before that it sits inside Not itemised.</p></div>`; }}
+  <div class="card glass s12"><h2>${lbl(M)} breakdown</h2><div class="sub">Total ${f(M.total)} EGP</div>${bars([['Visa',pct(M.visa,M.total),'w',f(M.visa)+' EGP · '+pct(M.visa,M.total).toFixed(1)+'%'],['Cash',pct(M.cash,M.total),'',f(M.cash)+' EGP · '+pct(M.cash,M.total).toFixed(1)+'%'],...instaBar(M,1),['Not itemised',gp,'b',f(gapOf(M))+' EGP · '+gp.toFixed(1)+'%']])}<p class="note">Instapay is recorded from ${firstInsta}. Before that it sits inside Not itemised.</p></div>`; }},
+ details:{title:'Details',nav:'Details', html(){
+  const b=(k,l)=>`<button type="button" data-dview="${k}" aria-pressed="${dview===k}">${l}</button>`;
+  return `<div class="card glass s12"><div class="seg" role="group" aria-label="View">${b('sales','Sales')}${b('guests','Guests')}${b('patterns','Patterns')}${b('payments','Payments')}</div></div>`+pages[dview].html(); }}
 };
 const icons = {
   overview:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   sales:'<path d="M3 17l5-5 4 4 8-9M15 7h5v5"/>',
   guests:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.2.6 3.2 2.5 3.5 6"/>',
   compare:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  details:'<path d="M3 17l5-5 4 4 8-9M15 7h5v5"/>',
   months:'<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   periods:'<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   patterns:'<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>',
@@ -1156,7 +1161,7 @@ function go(k,first,force){
 }
 view.addEventListener('change',e=>{const pi=e.target.closest('[data-per]');if(pi){if(pi.value){per[pi.dataset.per]=isoK(pi.value);go(current,false,true)}return}
   const s=e.target.closest('[data-cmp]');if(s){cmp[s.dataset.cmp]=s.dataset.cmp==='mode'?s.value:+s.value;go(current,false,true)}});
-view.addEventListener('click',e=>{const cv=e.target.closest('[data-cview]');if(cv){cview=cv.dataset.cview;go(current,false,true);return}const b=e.target.closest('[data-metric]');if(b){metric=b.dataset.metric;go(current,false,true)}const pb=e.target.closest('[data-preset]');if(pb){Object.assign(per,PRE[pb.dataset.preset]());go(current,false,true)}});
+view.addEventListener('click',e=>{const cv=e.target.closest('[data-cview]');if(cv){cview=cv.dataset.cview;go(current,false,true);return}const dv=e.target.closest('[data-dview]');if(dv){dview=dv.dataset.dview;go(current,false,true);return}const b=e.target.closest('[data-metric]');if(b){metric=b.dataset.metric;go(current,false,true)}const pb=e.target.closest('[data-preset]');if(pb){Object.assign(per,PRE[pb.dataset.preset]());go(current,false,true)}});
 monthSel.addEventListener('change',()=>{sel=+monthSel.value;{const r=months[sel];cmp.m=r.m;cmp.b=r.y;cmp.a=r.y-1}go(current,false,true)});
 document.getElementById('print').addEventListener('click',()=>print());
 document.getElementById('copy').addEventListener('click',async e=>{
@@ -1164,8 +1169,9 @@ document.getElementById('copy').addEventListener('click',async e=>{
   try{ await navigator.clipboard.writeText(t); b.textContent='Copied'; }catch(x){ prompt('Copy this text',t); }
   setTimeout(()=>b.textContent='Copy summary',1600);
 });
-const route=h=>{if(h==='periods'){cview='periods';location.replace('#months');return 'months'}return h};
-addEventListener('hashchange',()=>{const h=location.hash.slice(1);go(route(h),false,h==='periods')});
+const CV=['months','years','periods'], DV=['sales','guests','patterns','payments'];
+const route=h=>{if(CV.includes(h)){cview=h;location.replace('#compare');return 'compare'}if(DV.includes(h)){dview=h;location.replace('#details');return 'details'}return h};
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);go(route(h),false,CV.includes(h)||DV.includes(h))});
 go(route(location.hash.slice(1))||'overview',true);
 }
 
