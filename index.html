@@ -269,7 +269,7 @@ const I18N=(()=>{
   'Days counted':'أيام محسوبة','Sales, all time':'المبيعات، كل الفترة','Guests, all time':'الضيوف، كل الفترة','Sales a day':'المبيعات في اليوم','Guests a day':'الضيوف في اليوم',
   'Period A':'الفترة أ','Period B':'الفترة ب','Momentum':'الزخم','Rank':'الترتيب','Payments ':'المدفوعات','Weakest day sales':'مبيعات أضعف يوم','Best day sales':'مبيعات أفضل يوم',
   'Best day guests':'ضيوف أفضل يوم','Sales per day':'المبيعات في اليوم','Visa share of sales':'نسبة الفيزا من المبيعات','Cash share of sales':'نسبة الكاش من المبيعات',
-  'vs last year':'عن السنة الماضية','7-day average':'متوسط 7 أيام','Year so far against last year':'السنة حتى الآن مقابل السنة الماضية','What needs action':'اللي محتاج تتحرك فيه','Where the month stands':'وضع الشهر','Why it changed':'ليه اتغيّر','Day by day':'يومًا بيوم','Across all your data':'على كل بياناتك','Month forecast':'توقع الشهر','On track for the target':'ماشي على الهدف','Behind the target':'متأخر عن الهدف','Behind the month target':'متأخر عن هدف الشهر',
+  'vs last year':'عن السنة الماضية','7-day average':'متوسط 7 أيام','Year so far against last year':'السنة حتى الآن مقابل السنة الماضية','Likely range':'النطاق المتوقع','8 times out of 10 the month ends between these':'8 مرات من 10 الشهر بيقفل بين الرقمين دول','Each day is compared with the last 8 same weekdays outside Ramadan and Eid, and flagged when it is 3 times further than their normal spread.':'كل يوم بيتقارن بآخر 8 أيام زيه من نفس يوم الأسبوع برا رمضان والعيد، ويتعلّم لو بعد عنهم أكتر من 3 مرات من تذبذبهم الطبيعي.','What needs action':'اللي محتاج تتحرك فيه','Where the month stands':'وضع الشهر','Why it changed':'ليه اتغيّر','Day by day':'يومًا بيوم','Across all your data':'على كل بياناتك','Month forecast':'توقع الشهر','On track for the target':'ماشي على الهدف','Behind the target':'متأخر عن الهدف','Behind the month target':'متأخر عن هدف الشهر',
   'Comparisons':'المقارنات','Details':'التفاصيل','Years':'السنوات','Patterns':'الأنماط','Payments':'المدفوعات',
   'By month':'بالشهر','Months':'الشهور','Compare months':'مقارنة الشهور','Choose two different years above.':'اختر سنتين مختلفتين من فوق.','Custom periods':'فترات مخصصة','View':'العرض',
   'Without Ramadan and Eid':'من غير رمضان والعيد','Ramadan against Ramadan':'رمضان مقابل رمضان','Ramadan changes this comparison':'رمضان بيغيّر المقارنة دي','Sales a day':'المبيعات في اليوم','Guests a day':'الضيوف في اليوم','One of the months has no normal days to compare.':'أحد الشهرين ما فيهوش أيام عادية للمقارنة.',
@@ -414,7 +414,8 @@ const I18N=(()=>{
    [/^(.+), (\d+)% or more away from the usual same weekday$/,'$1، بعيد بنسبة $2% أو أكثر عن المعتاد لنفس اليوم',1],
    [/^(.+) (\d+)% or more away from the usual same weekday$/,'$1 بعيد بنسبة $2% أو أكثر عن المعتاد لنفس اليوم',1],
    [/^([\d,]+) EGP, usual ([\d,]+)$/,'$1 جنيه، المعتاد $2',1],
-   [/^(.+), 30% or more away from the usual same weekday$/,'$1، بعيد بنسبة 30% أو أكثر عن المعتاد لنفس اليوم',1],
+   [/^(.+), far outside the normal range for the same weekday$/,'$1، بعيد جدًا عن المعتاد لنفس يوم الأسبوع',1],
+   [/^(Ramadan|Eid al-Fitr|Eid al-Adha) falls in the rest of the month, so the range may not hold\.$/,'$1 في باقي الشهر، فالنطاق ممكن ما يتحققش.',1],
    [/^(.+), EGP( · .+)?$/,(m,a,s)=>`${a}، بالجنيه${s?s.replace(' · ',' · ').replace(/(Ramadan)/,'رمضان').replace(/Eid al-Fitr/,'عيد الفطر').replace(/Eid al-Adha/,'عيد الأضحى').replace(/\(shaded\)/,'(مظلل)').replace(/days? (\d+) to (\d+)/,'الأيام من $1 إلى $2').replace(/day (\d+)/,'يوم $1'):''}`,1],
    [/^(.+), darker means higher sales$/,'$1، الأغمق يعني مبيعات أعلى',1],
    [/^(.+): running total, the target line, and the forecast to the end of the month$/,'$1: الإجمالي التراكمي وخط الهدف والتوقع حتى آخر الشهر',1],
@@ -717,6 +718,16 @@ const L_mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
 const L_sum=(a,k)=>a.reduce((s,x)=>s+x[k],0);
 const L_add=(k,n)=>{const d=new Date(Date.UTC(Math.floor(k/10000),Math.floor(k/100)%100-1,k%100+n));return d.getUTCFullYear()*10000+(d.getUTCMonth()+1)*100+d.getUTCDate()};
 const L_key=x=>x.y*10000+x.m*100+x.d;
+const L_holName=k=>{const h=HOLIDAYS.find(([,a,b])=>k>=a&&k<=b);return h?h[0]:null};
+const L_med=a=>{const v=[...a].sort((x,y)=>x-y),n=v.length;return n?(n%2?v[(n-1)/2]:(v[n/2-1]+v[n/2])/2):0};
+/* how far off the weekday forecast has been over 'left' days in a row, from the last 240 days outside Ramadan and Eid: 5th and 95th percentile of actual / forecast (checked on past months: the month ended inside it about 8 times in 10) */
+function L_band(days,left){
+  const n=days.length, s0=Math.max(0,n-240), pred=[];
+  for(let i=s0;i<n;i++){const ref=days.slice(Math.max(0,i-56),i).filter(z=>z.wd===days[i].wd&&!L_holName(L_key(z)));
+    pred[i]=ref.length>=3&&!L_holName(L_key(days[i]))?L_mean(ref.map(z=>z.total)):null}
+  const r=[]; for(let i=s0;i+left<=n;i++){let a=0,p=0,ok=true; for(let j=i;j<i+left;j++){if(pred[j]==null){ok=false;break} a+=days[j].total;p+=pred[j]} if(ok&&p>0) r.push(a/p)}
+  if(r.length<20) return null; r.sort((x,y)=>x-y); const q=t=>r[Math.round(t*(r.length-1))]; return [q(.05),q(.95)];
+}
 const dayLbl=x=>WK[wkIdx(x.wd)]+' '+x.d+' '+MN[x.m-1];
 
 /* things worth a look: the latest day against its usual weekday, the last 7 days, and the cash share */
@@ -749,13 +760,14 @@ function outlook(months,days,targets){
   const R=months[months.length-1]; if(!R) return null;
   const dim=L_dim(R.y,R.m), ds=days.filter(x=>x.y===R.y&&x.m===R.m), done=ds.length, tg=targets[R.y*100+R.m]||null, label=MN[R.m-1]+' '+R.y;
   if(done>=dim) return tg?{kind:'done',label,total:R.total,target:tg,pct:R.total/tg*100}:null;
-  const lastD=ds[ds.length-1].d, recent=days.slice(-56), by={};
+  const lastD=ds[ds.length-1].d, last56=days.slice(-56), clean=last56.filter(x=>!L_holName(L_key(x))), recent=clean.length>=21?clean:last56, by={};
   recent.forEach(x=>(by[x.wd]=by[x.wd]||[]).push(x.total));
   const all=L_mean(recent.map(x=>x.total));
   let rest=0; for(let d=lastD+1;d<=dim;d++){const w=by[L_wd(R.y,R.m,d)]; rest+=w?L_mean(w):all}
-  const so=L_sum(ds,'total'), left=dim-lastD, fc=so+rest, ya=months[idxOf[key(R.y-1,R.m)]];
+  const so=L_sum(ds,'total'), left=dim-lastD, fc=so+rest, ya=months[idxOf[key(R.y-1,R.m)]], band=L_band(days,left);
+  let season=null; for(let d=lastD+1;d<=dim&&!season;d++) season=L_holName(R.y*10000+R.m*100+d);
   return {kind:'open',label,done,dim,left,soFar:so,forecast:fc,target:tg,pctTarget:tg?so/tg*100:null,need:tg?Math.max(0,(tg-so)/left):null,
-    avgSoFar:so/done,yoy:ya&&!ya.part?(fc/ya.total-1)*100:null,hit:tg?fc>=tg:null};
+    avgSoFar:so/done,yoy:ya&&!ya.part?(fc/ya.total-1)*100:null,hit:tg?fc>=tg:null,lo:band?so+rest*band[0]:null,hi:band?so+rest*band[1]:null,season};
 }
 
 /* best and worst days, weekdays, season, Ramadan */
@@ -846,11 +858,12 @@ function unusualDays(days,y,m){
   const out=[];
   days.forEach((x,i)=>{
     if(x.y!==y||x.m!==m) return;
-    const same=days.slice(0,i).filter(z=>z.wd===x.wd).slice(-8); if(same.length<4) return;
-    const usual=L_mean(same.map(z=>z.total)); if(!(usual>0)) return;
-    const dev=x.total/usual-1; if(Math.abs(dev)>=.3) out.push({...x,usual,dev});
+    const same=days.slice(0,i).filter(z=>z.wd===x.wd&&!L_holName(L_key(z))).slice(-8); if(same.length<4) return;
+    const v=same.map(z=>z.total), med=L_med(v); if(!(med>0)) return;
+    const sd=Math.max(1.4826*L_med(v.map(t=>Math.abs(t-med))),.1*med), z=(x.total-med)/sd;   // robust spread; floor 10% so a very steady weekday does not flag small moves
+    if(Math.abs(z)>=3) out.push({...x,usual:med,dev:x.total/med-1,z,season:L_holName(L_key(x))});
   });
-  return out.sort((a,b)=>Math.abs(b.dev)-Math.abs(a.dev)).slice(0,5);
+  return out.sort((a,b)=>Math.abs(b.z)-Math.abs(a.z)).slice(0,5);
 }
 /* Ramadan and the two Eids (Egypt dates) that fall inside a month, as day numbers */
 const HOLIDAYS=[['Ramadan',20240311,20240409],['Eid al-Fitr',20240410,20240412],['Eid al-Adha',20240616,20240619],
@@ -996,7 +1009,7 @@ const pages = {
   ${kpi('Sales',(M.total/1e6).toFixed(2)+'M',(LYs&&dly(M.total,LYs.t)||delta(M.total,P&&P.total)),`data-count="${(M.total/1e6).toFixed(2)}" data-dec="2" data-suf="M"`,spark(sp12.map(r=>r.total)))}
   ${kpi('Guests',f(M.guests),(LYs&&dly(M.guests,LYs.g)||delta(M.guests,P&&P.guests)),`data-count="${M.guests}"`,spark(sp12.map(r=>r.guests),'#7fb8ff'))}
   ${kpi('Average check',f(ch)+' EGP',(LYs&&LYs.g&&dly(ch,LYs.t/LYs.g)||delta(ch,P&&P.total/P.guests)),`data-count="${Math.round(ch)}" data-suf=" EGP"`,spark(sp12.map(r=>r.total/r.guests),'#4cc38a'))}
-  ${fcOut?kpi('Month forecast',short(fcOut.forecast),`<span class="sub">${fcOut.target?(fcOut.hit?'On track for the target':'Behind the target'):'if the last 8 weeks repeat'}</span>`):kpi('Best day',short(best.total),`<span class="sub">${dayName(best)}, ${best.guests} guests</span>`)}
+  ${fcOut?kpi('Month forecast',short(fcOut.forecast),`<span class="sub">${fcOut.lo!=null?`${short(fcOut.lo)} – ${short(fcOut.hi)}`:''}${fcOut.lo!=null?'<br>':''}${fcOut.target?(fcOut.hit?'On track for the target':'Behind the target'):'if the last 8 weeks repeat'}</span>`):kpi('Best day',short(best.total),`<span class="sub">${dayName(best)}, ${best.guests} guests</span>`)}
   <h3 class="sec">Where the month stands</h3>
   ${(()=>{const T=targetShare(months,targets,sel); if(!T) return '';
     return donut(T.month,'Month target',MN[T.m-1]+' '+T.y+(T.part?' so far':''),`No target for ${MN[T.m-1]} ${T.y} yet. In the Targets tab of the sheet add a row: ${T.y}, ${T.m}, the amount.`)
@@ -1015,7 +1028,7 @@ const pages = {
     if(out.kind==='done') body=`<div class="sub">${out.label}, finished</div><p class="story">Sales ${f(out.total)} EGP against a target of ${f(out.target)} EGP: <b>${out.pct.toFixed(0)}%</b>, ${out.pct>=100?'target reached':'target missed by '+f(out.target-out.total)+' EGP'}.</p>`;
     else body=`<div class="sub">${out.label}, day ${out.done} of ${out.dim}</div>
       <div class="list"><div class="item"><p>Sales so far<small>about ${f(out.avgSoFar)} EGP a day</small></p><b>${f(out.soFar)}</b></div>
-      <div class="item"><p>Forecast for the month<small>${out.yoy==null?'if the last 8 weeks repeat':(out.yoy>=0?'+':'−')+Math.abs(out.yoy).toFixed(1)+'% vs same month last year'}</small></p><b>${f(out.forecast)}</b></div></div>
+      <div class="item"><p>Forecast for the month<small>${out.yoy==null?'if the last 8 weeks repeat':(out.yoy>=0?'+':'−')+Math.abs(out.yoy).toFixed(1)+'% vs same month last year'}</small></p><b>${f(out.forecast)}</b></div>${out.lo!=null?`<div class="item"><p>Likely range<small>8 times out of 10 the month ends between these</small></p><b>${short(out.lo)} – ${short(out.hi)}</b></div>`:''}</div>${out.season?`<p class="note">${out.season} falls in the rest of the month, so the range may not hold.</p>`:''}
       ${out.target?bars([['Progress to the '+f(out.target)+' target',out.pctTarget,out.hit?'w':'b',out.pctTarget.toFixed(0)+'%']])+`<p class="note">${out.hit?'On track':'Behind'}: you need ${f(out.need)} EGP a day for the last ${out.left} days (now ${f(out.avgSoFar)}).</p>`:`<p class="note">Add a target for ${out.label} in the Targets tab of the sheet to see progress.</p>`}`;
     return `<div class="card glass s5"><h2>Month outlook</h2>${body}</div>`})()}
   ${CP.pace}
@@ -1040,7 +1053,7 @@ const pages = {
         return `<svg class="wf" viewBox="0 0 ${W} ${H}" role="img" aria-label="Growth bridge from ${short(B.T0)} to ${short(B.T1)} EGP">${bars.map(([n,a,b,col,v],i)=>{const x0=i*(bw+gap), top1=y(Math.max(a||base,b||base)), bot1=y(Math.min(a||base,b||base)), isT=i===0||i===3;
           return `<rect x="${x0}" y="${top1.toFixed(1)}" width="${bw}" height="${Math.max(2,bot1-top1).toFixed(1)}" rx="4" fill="${col}"/><text x="${x0+bw/2}" y="${(top1-4).toFixed(1)}" text-anchor="middle">${isT?short(v):(v>=0?'+':'−')+short(Math.abs(v))}</text><text x="${x0+bw/2}" y="${H-bot+16}" text-anchor="middle">${n}</text>`}).join('')}</svg><p class="note">Bars start at ${short(base)} EGP, not zero, so the changes are visible.</p>`})()}
       <p class="note">${sg(B.pct)}${Math.abs(B.pct).toFixed(1)}% in total. ${Math.abs(B.guestEff)>=Math.abs(B.checkEff)?'Mostly more or fewer guests':'Mostly a different average check'}.</p></div>`;
-    const uc=`<div class="card glass ${B?'s6':'s12'}"><h2>Unusual days</h2><div class="sub">${lbl(M)}, 30% or more away from the usual same weekday</div>${U.length?`<div class="list">${U.map(x=>`<div class="item"><span class="dot" style="background:${x.dev>=0?c.good:c.bad}"></span><p>${dayName(x)}<small>${f(x.total)} EGP, usual ${f(x.usual)}</small></p><b>${sg(x.dev)}${Math.abs(x.dev*100).toFixed(0)}%</b></div>`).join('')}</div>`:'<p class="note">No day is far from its usual weekday.</p>'}</div>`;
+    const uc=`<div class="card glass ${B?'s6':'s12'}"><h2>Unusual days</h2><div class="sub">${lbl(M)}, far outside the normal range for the same weekday</div>${U.length?`<div class="list">${U.map(x=>`<div class="item"><span class="dot" style="background:${x.dev>=0?c.good:c.bad}"></span><p>${dayName(x)}${x.season?` · ${x.season}`:''}<small>${f(x.total)} EGP, usual ${f(x.usual)}</small></p><b>${sg(x.dev)}${Math.abs(x.dev*100).toFixed(0)}%</b></div>`).join('')}</div>`:'<p class="note">No day is far from its usual weekday.</p>'}<p class="note">Each day is compared with the last 8 same weekdays outside Ramadan and Eid, and flagged when it is 3 times further than their normal spread.</p></div>`;
     return bc+uc})()}
   <h3 class="sec">Day by day</h3>
   <div class="card glass s12"><h2>Daily sales</h2><div class="sub">${lbl(M)}, EGP${(()=>{const S=seasonIn(M.y,M.m);return S.length?` · ${S.map(s=>`${s.name} ${s.from===s.to?'day '+s.from:'days '+s.from+' to '+s.to}`).join(', ')} (shaded)`:''})()}</div>${lineChart({series:[{name:'Sales',data:ds.map(x=>x.total),color:'rgba(232,100,44,.45)'},{name:'7-day average',data:ds.map((x,i)=>i<6?null:ds.slice(i-6,i+1).reduce((a,b)=>a+b.total,0)/7),color:'#f4f1ea'}],xlabels:ds.map(x=>[1,8,15,22,ds.length].includes(x.d)?String(x.d):''),aria:'Daily sales with 7-day average',tips:ds.map(x=>dayName(x)+' '+MN[M.m-1]),tipFmt:v=>f(v)+' EGP',bands:seasonIn(M.y,M.m).map(s=>({a:s.from-1,b:Math.min(s.to,ds.length)-1})).filter(b=>b.a<=b.b)})}</div>
