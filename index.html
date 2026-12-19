@@ -269,7 +269,7 @@ const I18N=(()=>{
   'Days counted':'أيام محسوبة','Sales, all time':'المبيعات، كل الفترة','Guests, all time':'الضيوف، كل الفترة','Sales a day':'المبيعات في اليوم','Guests a day':'الضيوف في اليوم',
   'Period A':'الفترة أ','Period B':'الفترة ب','Momentum':'الزخم','Rank':'الترتيب','Payments ':'المدفوعات','Weakest day sales':'مبيعات أضعف يوم','Best day sales':'مبيعات أفضل يوم',
   'Best day guests':'ضيوف أفضل يوم','Sales per day':'المبيعات في اليوم','Visa share of sales':'نسبة الفيزا من المبيعات','Cash share of sales':'نسبة الكاش من المبيعات',
-  'vs last year':'عن السنة الماضية','What needs action':'اللي محتاج تتحرك فيه','Where the month stands':'وضع الشهر','Why it changed':'ليه اتغيّر','Day by day':'يومًا بيوم','Across all your data':'على كل بياناتك','Month forecast':'توقع الشهر','On track for the target':'ماشي على الهدف','Behind the target':'متأخر عن الهدف','Behind the month target':'متأخر عن هدف الشهر',
+  'vs last year':'عن السنة الماضية','7-day average':'متوسط 7 أيام','Year so far against last year':'السنة حتى الآن مقابل السنة الماضية','What needs action':'اللي محتاج تتحرك فيه','Where the month stands':'وضع الشهر','Why it changed':'ليه اتغيّر','Day by day':'يومًا بيوم','Across all your data':'على كل بياناتك','Month forecast':'توقع الشهر','On track for the target':'ماشي على الهدف','Behind the target':'متأخر عن الهدف','Behind the month target':'متأخر عن هدف الشهر',
   'Comparisons':'المقارنات','Details':'التفاصيل','Years':'السنوات','Patterns':'الأنماط','Payments':'المدفوعات',
   'By month':'بالشهر','Months':'الشهور','Compare months':'مقارنة الشهور','Choose two different years above.':'اختر سنتين مختلفتين من فوق.','Custom periods':'فترات مخصصة','View':'العرض',
   'Without Ramadan and Eid':'من غير رمضان والعيد','Ramadan against Ramadan':'رمضان مقابل رمضان','Ramadan changes this comparison':'رمضان بيغيّر المقارنة دي','Sales a day':'المبيعات في اليوم','Guests a day':'الضيوف في اليوم','One of the months has no normal days to compare.':'أحد الشهرين ما فيهوش أيام عادية للمقارنة.',
@@ -335,6 +335,9 @@ const I18N=(()=>{
    [/^(\w+ \d{4}) has (\d+) days of Ramadan and Eid, (\w+ \d{4}) has (\d+)$/,'$1 فيه $2 يوم رمضان وعيد، و$3 فيه $4',1],
    [/^Ramadan moves about 11 days earlier each year, so the same month can hold a different number of fasting days\. Per day, leaving them out:$/,'رمضان بيتقدم حوالي 11 يوم كل سنة، فنفس الشهر ممكن يكون فيه عدد أيام صيام مختلف. لليوم الواحد، من غير الأيام دي:',1],
    [/^★ Ramadan and Eid fall on a different number of days in these months\. That is the main reason for their jump or drop\.$/,'★ رمضان والعيد بيقعوا على عدد أيام مختلف في الشهور دي. ودي أهم سبب لقفزتها أو هبوطها.',1],
+   [/^Running total from 1 January to (\d+) (\S+), (\d{4}) and (\d{4})$/,'الإجمالي التراكمي من 1 يناير حتى $1 $2 $3 و$4',1],
+   [/^(\d{4}): ([\d,]+) EGP\. (\d{4}): ([\d,]+) EGP\. Ahead by ([\d,]+) EGP \(([+−])([\d.]+)%\)\.$/,'$1: $2 جنيه. $3: $4 جنيه. متقدم بمقدار $5 جنيه ($6$7%).',1],
+   [/^(\d{4}): ([\d,]+) EGP\. (\d{4}): ([\d,]+) EGP\. Behind by ([\d,]+) EGP \(([+−])([\d.]+)%\)\.$/,'$1: $2 جنيه. $3: $4 جنيه. متأخر بمقدار $5 جنيه ($6$7%).',1],
    [/^Latest day: (.+)\. Most important first$/,'آخر يوم: $1. الأهم أولًا',1],
    [/^([\d,]+) EGP a day are needed for the rest of the month\.$/,'$1 جنيه في اليوم مطلوبة لباقي الشهر.',1],
    [/^Latest day: (.+)$/,'آخر يوم: $1',1],
@@ -1016,6 +1019,14 @@ const pages = {
       ${out.target?bars([['Progress to the '+f(out.target)+' target',out.pctTarget,out.hit?'w':'b',out.pctTarget.toFixed(0)+'%']])+`<p class="note">${out.hit?'On track':'Behind'}: you need ${f(out.need)} EGP a day for the last ${out.left} days (now ${f(out.avgSoFar)}).</p>`:`<p class="note">Add a target for ${out.label} in the Targets tab of the sheet to see progress.</p>`}`;
     return `<div class="card glass s5"><h2>Month outlook</h2>${body}</div>`})()}
   ${CP.pace}
+  ${(()=>{const cut=M.y*10000+M.m*100+(ds.length?ds[ds.length-1].d:0), yo=Y=>days.filter(x=>x.y===Y&&x.m*100+x.d<=cut%10000);
+    const A=yo(M.y), Bv=yo(M.y-1); if(!A.length||Bv.length<28) return '';
+    const keys=[]; for(let m=1;m<=M.m;m++){const dim=new Date(M.y,m,0).getDate(); for(let d=1;d<=dim;d++){if(m*100+d<=cut%10000) keys.push([m,d])}}
+    const mp=(arr)=>{const o={};arr.forEach(x=>o[x.m*100+x.d]=x.total);return o}, a=mp(A), b=mp(Bv);
+    let ca=0,cb=0; const da=[],db=[]; keys.forEach(([m,d])=>{ca+=a[m*100+d]||0;cb+=b[m*100+d]||0;da.push(ca);db.push(cb)});
+    const pc=(ca/cb-1)*100, up=ca>=cb;
+    return `<div class="card glass s12"><h2>Year so far against last year</h2><div class="sub">Running total from 1 January to ${keys[keys.length-1][1]} ${MN[M.m-1]}, ${M.y} and ${M.y-1}</div>${lineChart({series:[{name:String(M.y-1),data:db,color:'#9a948b'},{name:String(M.y),data:da,color:'#e8642c'}],xlabels:keys.map(([m,d])=>d===1?MN[m-1].slice(0,3):''),aria:'Running sales total this year and last year',tips:keys.map(([m,d])=>d+' '+MN[m-1]),tipFmt:v=>f(v)+' EGP'})}
+    <p class="note">${M.y}: ${f(ca)} EGP. ${M.y-1}: ${f(cb)} EGP. ${up?'Ahead':'Behind'} by ${f(Math.abs(ca-cb))} EGP (${up?'+':'−'}${Math.abs(pc).toFixed(1)}%).</p></div>`})()}
   <h3 class="sec">Why it changed</h3>
   ${(()=>{const c={good:'var(--good)',bad:'var(--bad)',warn:'var(--warn)',info:'var(--muted)'};return `<div class="card glass s12"><h2>Key insights</h2><div class="sub">${lbl(M)}, worked out from your data</div><div class="insg">${insights(months,days,sel).map(([t,l,h,x])=>`<div class="ins" style="border-left-color:${c[t]}"><small>${l}</small><b>${h}</b><p>${x}</p></div>`).join('')}</div></div>`})()}
   ${(()=>{const B=bridge(months,days,sel), U=unusualDays(days,M.y,M.m), c={good:'var(--good)',bad:'var(--bad)'}, sg=v=>v>=0?'+':'−', e=v=>sg(v)+f(Math.abs(v)), dl=x=>dayLbl(x)+' '+x.y;
@@ -1032,7 +1043,7 @@ const pages = {
     const uc=`<div class="card glass ${B?'s6':'s12'}"><h2>Unusual days</h2><div class="sub">${lbl(M)}, 30% or more away from the usual same weekday</div>${U.length?`<div class="list">${U.map(x=>`<div class="item"><span class="dot" style="background:${x.dev>=0?c.good:c.bad}"></span><p>${dayName(x)}<small>${f(x.total)} EGP, usual ${f(x.usual)}</small></p><b>${sg(x.dev)}${Math.abs(x.dev*100).toFixed(0)}%</b></div>`).join('')}</div>`:'<p class="note">No day is far from its usual weekday.</p>'}</div>`;
     return bc+uc})()}
   <h3 class="sec">Day by day</h3>
-  <div class="card glass s12"><h2>Daily sales</h2><div class="sub">${lbl(M)}, EGP${(()=>{const S=seasonIn(M.y,M.m);return S.length?` · ${S.map(s=>`${s.name} ${s.from===s.to?'day '+s.from:'days '+s.from+' to '+s.to}`).join(', ')} (shaded)`:''})()}</div>${lineChart({series:[{name:'Sales',data:ds.map(x=>x.total),color:'#e8642c'}],xlabels:ds.map(x=>[1,8,15,22,ds.length].includes(x.d)?String(x.d):''),aria:'Daily sales',tips:ds.map(x=>dayName(x)+' '+MN[M.m-1]),tipFmt:v=>f(v)+' EGP',bands:seasonIn(M.y,M.m).map(s=>({a:s.from-1,b:Math.min(s.to,ds.length)-1})).filter(b=>b.a<=b.b)})}</div>
+  <div class="card glass s12"><h2>Daily sales</h2><div class="sub">${lbl(M)}, EGP${(()=>{const S=seasonIn(M.y,M.m);return S.length?` · ${S.map(s=>`${s.name} ${s.from===s.to?'day '+s.from:'days '+s.from+' to '+s.to}`).join(', ')} (shaded)`:''})()}</div>${lineChart({series:[{name:'Sales',data:ds.map(x=>x.total),color:'rgba(232,100,44,.45)'},{name:'7-day average',data:ds.map((x,i)=>i<6?null:ds.slice(i-6,i+1).reduce((a,b)=>a+b.total,0)/7),color:'#f4f1ea'}],xlabels:ds.map(x=>[1,8,15,22,ds.length].includes(x.d)?String(x.d):''),aria:'Daily sales with 7-day average',tips:ds.map(x=>dayName(x)+' '+MN[M.m-1]),tipFmt:v=>f(v)+' EGP',bands:seasonIn(M.y,M.m).map(s=>({a:s.from-1,b:Math.min(s.to,ds.length)-1})).filter(b=>b.a<=b.b)})}</div>
   ${CP.cal}
   <div class="card glass s7"><h2>Payment mix</h2><div class="sub">Share of sales</div>${bars([['Visa',pct(M.visa,M.total),'w',pct(M.visa,M.total).toFixed(1)+'%'],['Cash',pct(M.cash,M.total),'',pct(M.cash,M.total).toFixed(1)+'%'],...instaBar(M),['Not itemised',gp,'b',gp.toFixed(1)+'%']])}</div>
   <h3 class="sec">Across all your data</h3>

@@ -64,3 +64,6 @@ Ramadan and Eid dates follow Egypt's Dar al-Ifta (2027 is expected, check when a
 
 ## Overview, one management screen
 Order: What needs action (up to 3 items, worst first), 4 numbers (sales and guests and average check against the same days last year, plus the month forecast while the month runs), where the month stands (targets, same month last year, outlook, pace), why it changed, day by day, then all-data insights. Removed the separate Alerts and "Needs attention" cards (merged into the action card), and the 8-week-forecast duplicate. Backup branch: `backup-before-overview-redo`.
+
+## 7-day average and year-to-date line
+Daily sales now has a 7-day average line over the faint daily line. Overview has "Year so far against last year": running totals from 1 January to the end of the selected month, this year against last year. Backup branch: `backup-before-ma-ytd`.
