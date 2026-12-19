@@ -38,3 +38,6 @@ The **AR / EN** button in the header switches the whole dashboard to Arabic (rig
 
 ## Same month last year (Overview)
 A donut and list for the selected month against the same month of the previous year: achieved, remaining to match last year, last year's full month, and (for a running month) last year's same days with the % difference. No sheet setup needed.
+
+## Year growth (Years page)
+Two selected years compared over the full months present in both: growth % of sales, guests and average check (cards, monthly bar chart, table), the split of the sales change between guests and average check, and whether growth is speeding up or slowing down (first half vs second half of the matched months).

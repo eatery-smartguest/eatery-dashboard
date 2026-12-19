@@ -268,6 +268,7 @@ const I18N=(()=>{
   'Days counted':'أيام محسوبة','Sales, all time':'المبيعات، كل الفترة','Guests, all time':'الضيوف، كل الفترة','Sales a day':'المبيعات في اليوم','Guests a day':'الضيوف في اليوم',
   'Period A':'الفترة أ','Period B':'الفترة ب','Momentum':'الزخم','Rank':'الترتيب','Payments ':'المدفوعات','Weakest day sales':'مبيعات أضعف يوم','Best day sales':'مبيعات أفضل يوم',
   'Best day guests':'ضيوف أفضل يوم','Sales per day':'المبيعات في اليوم','Visa share of sales':'نسبة الفيزا من المبيعات','Cash share of sales':'نسبة الكاش من المبيعات',
+  'Year growth':'نمو السنة','What drove the change':'إيه اللي حرّك التغيير','Sales change split into guests and average check, in EGP':'تغيّر المبيعات مقسوم بين الضيوف ومتوسط الفاتورة، بالجنيه','From the number of guests':'من عدد الضيوف','From the average check':'من متوسط الفاتورة','More guests did more of the work':'زيادة الضيوف كان لها الدور الأكبر','A higher average check did more of the work':'ارتفاع متوسط الفاتورة كان له الدور الأكبر','Growth is steady':'النمو ثابت','Growth is speeding up':'النمو بيتسارع','Growth is slowing down':'النمو بيتباطأ','Growth month by month':'النمو شهرًا بشهر','Growth table':'جدول النمو','Total':'الإجمالي','Monthly growth of sales, guests and average check':'النمو الشهري للمبيعات والضيوف ومتوسط الفاتورة',
   'Same month last year':'نفس الشهر السنة الماضية','Above last year':'فوق السنة الماضية','Remaining to match last year':'المتبقي ليساوي السنة الماضية','Last year, full month':'السنة الماضية، الشهر كامل','Last year, same days':'السنة الماضية، نفس الأيام',
   'Month still running':'الشهر لسه شغال','Sales baseline month':'شهر الأساس للمبيعات','No earlier month to compare':'لا يوجد شهر سابق للمقارنة','Nothing here':'لا شيء هنا','Nothing unusual':'لا شيء غير معتاد',
   'Share of sales':'نسبة من المبيعات','EGP per guest':'جنيه لكل ضيف','Year over year, EGP':'سنة مقابل سنة، بالجنيه','Sales, guests and average check':'المبيعات والضيوف ومتوسط الفاتورة',
@@ -318,6 +319,11 @@ const I18N=(()=>{
    [/^First (\d+) days: ([+−])([\d.]+)% against the same days last year\.$/,'أول $1 يوم: $2$3% مقارنة بنفس الأيام السنة الماضية.',1],
    [/\bagainst all of\b/,'مقارنة بكامل',0],
    [/^No data for\b/,'لا توجد بيانات لشهر',0],
+   [/^(\d{4}) compared with (\d{4}), (\d+) full months in both years, (\w+) to (\w+)$/,'$1 مقارنة بـ $2، $3 شهور كاملة في السنتين، من $4 إلى $5',1],
+   [/^(\d{4}) against (\d{4}), % change$/,'$1 مقابل $2، نسبة التغيّر %',1],
+   [/^% change, (\d{4}) against (\d{4})\. Green is up, red is down\.$/,'نسبة التغيّر %، $1 مقابل $2. الأخضر زيادة والأحمر نقص.',1],
+   [/^First (\d+) months of sales$/,'مبيعات أول $1 شهور',1],
+   [/^Last (\d+) months of sales$/,'مبيعات آخر $1 شهور',1],
    [/^Latest day: (.+)$/,'آخر يوم: $1',1],
    [/^(.+), worked out from your data$/,'$1، محسوبة من بياناتك',1],
    [/^Vs (.+)$/,'مقارنة ب$1',1],
@@ -462,7 +468,7 @@ const I18N=(()=>{
       }
       out=tk(out,compact);
     } else out=tk(out,compact);
-    if(/[\u0600-\u06FF]/.test(out)) out=iso(out);
+    if(/[\u0600-\u06FF]/.test(out)||/[+−]\s?\d|\d%/.test(out)) out=iso(out);
     return lead+out+tail;
   };
   function trNode(n){
@@ -949,6 +955,36 @@ const pages = {
   const controls=`<div class="card glass s12"><div class="cmpbar"><label for="cm">Month</label><select id="cm" data-cmp="m">${opt(MN.map((_,i)=>i+1).filter(m=>YRS.filter(y=>monthRec(y,m)).length>1),cmp.m,m=>MN[m-1])}</select><label for="ca">Compare</label><select id="ca" data-cmp="a">${opt(yrs,ya)}</select><label for="cb">with</label><select id="cb" data-cmp="b">${opt(yrs,yb)}</select><label for="cmode">Match days by</label><select id="cmode" data-cmp="mode"><option value="date"${cmp.mode==='date'?' selected':''}>Date</option><option value="weekday"${cmp.mode==='weekday'?' selected':''}>Weekday</option></select></div></div>`;
   if(ya===yb) return controls+`<div class="card glass s12"><h2>Pick two different years</h2><div class="sub">${mon} has data in only one year.</div></div>`;
   const ra=monthRec(ya,cmp.m), rb=monthRec(yb,cmp.m), da=daysOf(ya,cmp.m), db=daysOf(yb,cmp.m);
+  const yearBlock=(()=>{
+    const cm=MN.map((_,i)=>i+1).filter(m=>{const A=monthRec(ya,m),B=monthRec(yb,m);return A&&B&&!A.part&&!B.part});
+    if(!cm.length) return '';
+    const rec=cm.map(m=>({m,a:monthRec(ya,m),b:monthRec(yb,m)})), sum=(k,w)=>rec.reduce((t,r)=>t+r[w][k],0);
+    const Sa=sum('total','a'),Sb=sum('total','b'),Ga=sum('guests','a'),Gb=sum('guests','b'), Ca=Sa/Ga, Cb=Sb/Gb;
+    const g=(b,a)=>a?(b/a-1)*100:0, sgn=v=>v>=0?'+':'−', pc=v=>sgn(v)+Math.abs(v).toFixed(1)+'%', cls=v=>v>=0?'up':'down';
+    const mG=r=>[g(r.b.total,r.a.total),g(r.b.guests,r.a.guests),g(r.b.total/r.b.guests,r.a.total/r.a.guests)];
+    const kc=(name,va,vb,gv,fm,unit)=>`<div class="card glass s4 kpi"><div class="l">${name}</div><div class="v"><span class="delta ${cls(gv)}">${gv>=0?'▲':'▼'} ${pc(gv)}</span></div><p class="sub">${fm(va)} → ${fm(vb)}${unit}</p></div>`;
+    const gE=(Gb-Ga)*Ca, cE=(Cb-Ca)*Gb, h=Math.floor(cm.length/2);
+    let trend='';
+    if(h>=2){const fa=rec.slice(0,h), la=rec.slice(-h), gr=x=>g(x.reduce((t,r)=>t+r.b.total,0),x.reduce((t,r)=>t+r.a.total,0)), g1=gr(fa), g2=gr(la), d=g2-g1;
+      const verdict=Math.abs(d)<2?'Growth is steady':d>0?'Growth is speeding up':'Growth is slowing down';
+      trend=`<div class="item"><span class="dot" style="background:${d>=2?'var(--good)':d<=-2?'var(--warn)':'var(--muted)'}"></span><p>${verdict}</p></div>
+      <div class="item"><span class="dot" style="background:var(--muted)"></span><p>First ${h} months of sales</p><b class="delta ${cls(g1)}">${pc(g1)}</b></div>
+      <div class="item"><span class="dot" style="background:var(--muted)"></span><p>Last ${h} months of sales</p><b class="delta ${cls(g2)}">${pc(g2)}</b></div>`;}
+    const bigger=Math.abs(gE)>=Math.abs(cE)?'More guests did more of the work':'A higher average check did more of the work';
+    const eff=(l,v)=>`<div class="item"><span class="dot" style="background:var(--${v>=0?'good':'bad'})"></span><p>${l}</p><b class="delta ${cls(v)}">${sgn(v)}${f(Math.abs(v))}</b></div>`;
+    const w=760,hh=260,L=44,R2=10,T=14,B=28, vals=rec.flatMap(mG), mx=Math.max(10,...vals.map(Math.abs)), top=niceMax(mx), y=v=>T+(1-(v+top)/(2*top))*(hh-T-B), slot=(w-L-R2)/rec.length, bw=Math.min(14,slot/4), col=['#e8642c','#7fb8ff','#4cc38a'], nmz=['Sales','Guests','Average check'];
+    const bars=rec.map((r,i)=>mG(r).map((v,j)=>{const x0=L+i*slot+slot/2+(j-1)*(bw+2)-bw/2, y0=y(0), y1=y(v);return `<rect x="${x0.toFixed(1)}" y="${Math.min(y0,y1).toFixed(1)}" width="${bw}" height="${Math.max(1,Math.abs(y1-y0)).toFixed(1)}" rx="2" fill="${col[j]}"><title>${MN[r.m-1]} ${nmz[j]} ${pc(v)}</title></rect>`}).join('')).join('');
+    const grid=[-top,-top/2,0,top/2,top].map(t=>`<line x1="${L}" x2="${w-R2}" y1="${y(t).toFixed(1)}" y2="${y(t).toFixed(1)}" stroke="rgba(255,255,255,${t===0?.35:.08})"/><text x="${L-6}" y="${(y(t)+4).toFixed(1)}" text-anchor="end">${Math.round(t)}%</text>`).join('');
+    const xl=rec.map((r,i)=>`<text x="${(L+i*slot+slot/2).toFixed(1)}" y="${hh-8}" text-anchor="middle">${MN[r.m-1]}</text>`).join('');
+    const chart=`<svg viewBox="0 0 ${w} ${hh}" role="img" aria-label="Monthly growth of sales, guests and average check">${grid}${bars}${xl}</svg>`;
+    const legend=`<div class="legend">${nmz.map((n,j)=>`<span><i style="background:${col[j]}"></i>${n}</span>`).join('')}</div>`;
+    const rows=rec.map(r=>`<tr><td>${MN[r.m-1]}</td>${mG(r).map(v=>`<td><span class="delta ${cls(v)}">${pc(v)}</span></td>`).join('')}</tr>`).join('')+`<tr><td><b>Total</b></td>${[g(Sb,Sa),g(Gb,Ga),g(Cb,Ca)].map(v=>`<td><span class="delta ${cls(v)}">${pc(v)}</span></td>`).join('')}</tr>`;
+    return `<div class="card glass s12"><h2>Year growth</h2><div class="sub">${yb} compared with ${ya}, ${cm.length} full months in both years, ${MN[cm[0]-1]} to ${MN[cm[cm.length-1]-1]}</div></div>
+    ${kc('Sales',Sa,Sb,g(Sb,Sa),short,' EGP')}${kc('Guests',Ga,Gb,g(Gb,Ga),f,'')}${kc('Average check',Ca,Cb,g(Cb,Ca),f,' EGP')}
+    <div class="card glass s12"><h2>Growth month by month</h2><div class="sub">${yb} against ${ya}, % change</div>${legend}${chart}</div>
+    <div class="card glass s12"><h2>What drove the change</h2><div class="sub">Sales change split into guests and average check, in EGP</div><div class="list">${eff('From the number of guests',gE)}${eff('From the average check',cE)}<div class="item"><span class="dot" style="background:var(--muted)"></span><p>${bigger}</p></div>${trend}</div></div>
+    <div class="card glass s12"><h2>Growth table</h2><div class="sub">% change, ${yb} against ${ya}. Green is up, red is down.</div><div class="tablewrap"><table><thead><tr><th>Month</th><th>Sales</th><th>Guests</th><th>Average check</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  })();
   const mxf=(ds,k)=>Math.max(...ds.map(x=>x[k])), mnf=(ds,k)=>Math.min(...ds.map(x=>x[k]));
   const eg=v=>f(v), ep=v=>f(v);
   const R=[ // name, a, b, formatter, unit, invert (rise is bad), share
@@ -971,7 +1007,7 @@ const pages = {
   const seg=`<div class="seg" role="group" aria-label="Metric">${Object.keys(METRICS).map(k=>`<button type="button" data-metric="${k}" aria-pressed="${k===metric}">${METRICS[k].name}</button>`).join('')}</div>`;
   const rows=MN.map((n,i)=>{const v=YRS.map(y=>mv(monthRec(y,i+1)));const c=(a,b)=>a!=null&&b?yoyTxt(a,b):'<span class="sub">—</span>';
     return `<tr class="${i+1===cmp.m?'sel':''}"><td>${n}</td>${v.map(x=>`<td>${x==null?'—':f(x)}</td>`).join('')}<td>${c(v[1],v[0])}</td><td>${c(v[2],v[1])}</td></tr>`}).join('');
-  return `${controls}<div class="card glass s12"><h2>In short</h2><div class="sub">${mon} ${yb} compared with ${mon} ${ya}</div>${narrative(ra,rb,mon+' '+ya,mon+' '+yb)}</div>${side(rose,'What went up','good')}${side(fell,'What went down','bad')}${table}${headToHead(cmp.m,ya,yb,cmp.mode)}
+  return `${controls}${yearBlock}<div class="card glass s12"><h2>In short</h2><div class="sub">${mon} ${yb} compared with ${mon} ${ya}</div>${narrative(ra,rb,mon+' '+ya,mon+' '+yb)}</div>${side(rose,'What went up','good')}${side(fell,'What went down','bad')}${table}${headToHead(cmp.m,ya,yb,cmp.mode)}
   <div class="card glass s12"><h2>${X.name} across the year</h2><div class="sub">Each line is one year</div>${seg}${lineChart({series:YRS.map(y=>({name:String(y),color:YC[y],data:MN.map((_,i)=>mv(monthRec(y,i+1)))})),xlabels:MN,fmt:X.fmt,aria:X.name+' by month and year',tipFmt:v=>f(v)+(X.unit?' '+X.unit:'')})}</div>
   <div class="card glass s12"><h2>Every month, every year</h2><div class="sub">${X.name}${X.unit?', '+X.unit:''}. ${mon} is highlighted.</div><div class="tablewrap"><table><thead><tr><th>Month</th>${YRS.map(y=>`<th>${y}</th>`).join('')}<th>2025 vs 2024</th><th>2026 vs 2025</th></tr></thead><tbody>${rows}</tbody></table></div></div>`; }},
  periods:{title:'Custom periods',nav:'Periods', html(){
