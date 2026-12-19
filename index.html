@@ -251,6 +251,7 @@ function lineChart({series,xlabels,fmt=short,w=640,h=230,aria='Line chart',tips,
     let d='',last=null;
     s.data.forEach((v,i)=>{ if(v==null){return} d+=(last===i-1&&last!==null?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)+' '; last=i; });
     const lastI=s.data.map(v=>v!=null).lastIndexOf(true);
+    if(lastI<0) return '';
     let area='';
     if(series.length===1){ const first=s.data.findIndex(v=>v!=null); area=`<path class="area" d="${d} L${x(lastI)} ${y(0)} L${x(first)} ${y(0)} Z" fill="url(#ar)"/>`; }
     return area+`<path class="draw" d="${d}" pathLength="1"${dash.includes(si)?' stroke-dasharray="0.02 0.02" style="animation:none"':''} fill="none" stroke="${s.color}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(lastI)}" cy="${y(s.data[lastI])}" r="4.5" fill="${s.color}" stroke="#0c0e0f" stroke-width="2"/>`;
@@ -321,7 +322,7 @@ function narrative(A,B,la,lb){
   let l3='';
   if(A.visa!=null&&B.visa!=null){
     l3=[['Visa',A.visa,B.visa],['Cash',A.cash,B.cash],...(A.insta!=null&&B.insta!=null?[['Instapay',A.insta,B.insta]]:[])].map(([n,a,b])=>`${n} ${b>=a?'rose':'fell'} ${ab(pc(b,a)).toFixed(1)}% (${sg(b-a)}${f(ab(b-a))} EGP)`).join(', ')+'.';
-    const ga=gapOf(A),gb=gapOf(B); l3+=` Sales not itemised went ${gb>=ga?'up':'down'} from ${f(ga)} to ${f(gb)} EGP.`;
+    const ga=gapOf(A),gb=gapOf(B); if(Math.max(Math.abs(ga),Math.abs(gb))>=1) l3+=` Sales not itemised went ${gb>=ga?'up':'down'} from ${f(ga)} to ${f(gb)} EGP.`;
   }
   return `<p class="story">${lead}</p><p class="story">${l2}</p>${l3?`<p class="story">${l3}</p>`:''}`;
 }
