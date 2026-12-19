@@ -75,3 +75,6 @@ Daily sales now has a 7-day average line over the faint daily line. Overview has
 ## Weekday by month and Guests or price (Details > Patterns)
 - "Weekday by month": heat map of average sales per day, weekday against the last 12 full months.
 - "Guests or price": each of the last 12 months against the same month last year, guests per day and average check with their changes, and which one moved more. Backup branch: `backup-before-heat-mix`.
+
+## Data quality (Details > Payments)
+New "Data quality" card on top: missing days between the first and last day, days with no sales or no guests, identical sales and guests two days running, average check far (1.8x) from the last 30 days, and the Visa + Cash + Instapay check. Latest 10 of each kind. Test: `tests/quality.test.js`. Backup branch: `backup-before-quality`.
