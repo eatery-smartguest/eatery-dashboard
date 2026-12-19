@@ -268,6 +268,7 @@ const I18N=(()=>{
   'Days counted':'أيام محسوبة','Sales, all time':'المبيعات، كل الفترة','Guests, all time':'الضيوف، كل الفترة','Sales a day':'المبيعات في اليوم','Guests a day':'الضيوف في اليوم',
   'Period A':'الفترة أ','Period B':'الفترة ب','Momentum':'الزخم','Rank':'الترتيب','Payments ':'المدفوعات','Weakest day sales':'مبيعات أضعف يوم','Best day sales':'مبيعات أفضل يوم',
   'Best day guests':'ضيوف أفضل يوم','Sales per day':'المبيعات في اليوم','Visa share of sales':'نسبة الفيزا من المبيعات','Cash share of sales':'نسبة الكاش من المبيعات',
+  'Same month last year':'نفس الشهر السنة الماضية','Above last year':'فوق السنة الماضية','Remaining to match last year':'المتبقي ليساوي السنة الماضية','Last year, full month':'السنة الماضية، الشهر كامل','Last year, same days':'السنة الماضية، نفس الأيام',
   'Month still running':'الشهر لسه شغال','Sales baseline month':'شهر الأساس للمبيعات','No earlier month to compare':'لا يوجد شهر سابق للمقارنة','Nothing here':'لا شيء هنا','Nothing unusual':'لا شيء غير معتاد',
   'Share of sales':'نسبة من المبيعات','EGP per guest':'جنيه لكل ضيف','Year over year, EGP':'سنة مقابل سنة، بالجنيه','Sales, guests and average check':'المبيعات والضيوف ومتوسط الفاتورة',
   'Each line is one year':'كل خط يمثل سنة','Cash as % of sales':'الكاش كنسبة من المبيعات','Sales minus Visa, Cash and Instapay, % of sales':'المبيعات ناقص الفيزا والكاش وإنستاباي، كنسبة من المبيعات',
@@ -314,6 +315,9 @@ const I18N=(()=>{
    [/^Real data through (.+)$/,'بيانات حقيقية حتى $1',1],
    [/^(\d{4}) so far(<b id="foot">.*<\/b>)$/,'$1 حتى الآن$2',1],
    [/^(\d{4}) so far$/,'$1 حتى الآن',1],
+   [/^First (\d+) days: ([+−])([\d.]+)% against the same days last year\.$/,'أول $1 يوم: $2$3% مقارنة بنفس الأيام السنة الماضية.',1],
+   [/\bagainst all of\b/,'مقارنة بكامل',0],
+   [/^No data for\b/,'لا توجد بيانات لشهر',0],
    [/^Latest day: (.+)$/,'آخر يوم: $1',1],
    [/^(.+), worked out from your data$/,'$1، محسوبة من بياناتك',1],
    [/^Vs (.+)$/,'مقارنة ب$1',1],
@@ -877,6 +881,14 @@ const pages = {
   ${(()=>{const T=targetShare(months,targets,sel); if(!T) return '';
     return donut(T.month,'Month target',MN[T.m-1]+' '+T.y+(T.part?' so far':''),`No target for ${MN[T.m-1]} ${T.y} yet. In the Targets tab of the sheet add a row: ${T.y}, ${T.m}, the amount.`)
       +donut(T.year,'Year target',T.y+', January to '+MN[T.m-1],`No target for ${T.y} yet. In the Targets tab add a row: ${T.y}, 0, the amount for the whole year.`)})()}
+  ${(()=>{const LY=months.find(r=>r.y===M.y-1&&r.m===M.m);
+    if(!LY) return `<div class="card glass s12"><h2>Same month last year</h2><div class="sub">${MN[M.m-1]} ${M.y}</div><p class="note">No data for ${MN[M.m-1]} ${M.y-1}.</p></div>`;
+    const ach=M.total, tgt=LY.total, done=ach>=tgt, share=Math.min(1,ach/tgt), pc=ach/tgt*100, r=58, c=2*Math.PI*r, col=done?'var(--good)':'#e8642c';
+    const lastD=ds.length?ds[ds.length-1].d:0, same=M.part?days.filter(x=>x.y===M.y-1&&x.m===M.m&&x.d<=lastD).reduce((a,x)=>a+x.total,0):0;
+    const svg=`<svg width="160" height="160" viewBox="0 0 160 160" role="img" aria-label="${pc.toFixed(0)} percent of the same month last year"><circle cx="80" cy="80" r="${r}" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="16"/><circle class="rg" cx="80" cy="80" r="${r}" fill="none" stroke="${col}" stroke-width="16" stroke-linecap="butt" stroke-dasharray="${c*share} ${c}" transform="rotate(-90 80 80)"/></svg>`;
+    const row=(k,v,cl)=>`<div class="item"><span class="dot" style="background:${cl}"></span><p>${k}</p><b>${f(v)}</b></div>`;
+    return `<div class="card glass s12"><h2>Same month last year</h2><div class="sub">${MN[M.m-1]} ${M.y}${M.part?' so far':''} against all of ${MN[M.m-1]} ${M.y-1}</div><div class="dn"><div class="ring">${svg}<b>${pc.toFixed(0)}%</b></div>
+    <div class="list">${row('Achieved',ach,col)}${done?row('Above last year',ach-tgt,'var(--good)'):row('Remaining to match last year',tgt-ach,'rgba(255,255,255,.35)')}${row('Last year, full month',tgt,'var(--muted)')}${M.part&&same?row('Last year, same days',same,'var(--muted)'):''}</div></div>${M.part&&same?`<p class="note">First ${lastD} days: ${(ach>=same?'+':'−')+Math.abs((ach/same-1)*100).toFixed(1)}% against the same days last year.</p>`:''}<p class="note">EGP</p></div>`})()}
   ${(()=>{const c={good:'var(--good)',bad:'var(--bad)',warn:'var(--warn)',info:'var(--muted)'};return `<div class="card glass s12"><h2>Key insights</h2><div class="sub">${lbl(M)}, worked out from your data</div><div class="insg">${insights(months,days,sel).map(([t,l,h,x])=>`<div class="ins" style="border-left-color:${c[t]}"><small>${l}</small><b>${h}</b><p>${x}</p></div>`).join('')}</div></div>`})()}
   ${(()=>{const c={good:'var(--good)',bad:'var(--bad)',warn:'var(--warn)'}, al=alerts(months,days), out=outlook(months,days,targets), L=days[days.length-1];
     const A=`<div class="card glass ${out?'s6':'s12'}"><h2>Alerts</h2><div class="sub">Latest day: ${dayLbl(L)}</div><div class="list">${al.map(([t,h,x])=>`<div class="item"><span class="dot" style="background:${c[t]}"></span><p>${h}<small>${x}</small></p></div>`).join('')}</div></div>`;

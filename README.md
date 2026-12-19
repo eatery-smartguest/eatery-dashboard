@@ -35,3 +35,6 @@ The page is a PWA (`manifest.webmanifest` and `icons/`). Android and laptop Chro
 
 ## Arabic / English
 The **AR / EN** button in the header switches the whole dashboard to Arabic (right-to-left) and back. The choice is kept in the browser (`eatery_lang`). Translation lives in the `/*I18N*/` block of `index.html`: labels in a dictionary, sentences as patterns. Text without a rule stays English. Test: `node tests/i18n.test.js`. Backup before this change: branch `backup-before-arabic`.
+
+## Same month last year (Overview)
+A donut and list for the selected month against the same month of the previous year: achieved, remaining to match last year, last year's full month, and (for a running month) last year's same days with the % difference. No sheet setup needed.
