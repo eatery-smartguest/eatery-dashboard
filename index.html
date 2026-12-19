@@ -269,6 +269,7 @@ const I18N=(()=>{
   'Period A':'الفترة أ','Period B':'الفترة ب','Momentum':'الزخم','Rank':'الترتيب','Payments ':'المدفوعات','Weakest day sales':'مبيعات أضعف يوم','Best day sales':'مبيعات أفضل يوم',
   'Best day guests':'ضيوف أفضل يوم','Sales per day':'المبيعات في اليوم','Visa share of sales':'نسبة الفيزا من المبيعات','Cash share of sales':'نسبة الكاش من المبيعات',
   'By month':'بالشهر','Months':'الشهور','Compare months':'مقارنة الشهور','Choose two different years above.':'اختر سنتين مختلفتين من فوق.','Custom periods':'فترات مخصصة','View':'العرض',
+  'Without Ramadan and Eid':'من غير رمضان والعيد','Ramadan against Ramadan':'رمضان مقابل رمضان','Ramadan changes this comparison':'رمضان بيغيّر المقارنة دي','Sales a day':'المبيعات في اليوم','Guests a day':'الضيوف في اليوم','One of the months has no normal days to compare.':'أحد الشهرين ما فيهوش أيام عادية للمقارنة.',
   'Year growth':'نمو السنة','What drove the change':'إيه اللي حرّك التغيير','Sales change split into guests and average check, in EGP':'تغيّر المبيعات مقسوم بين الضيوف ومتوسط الفاتورة، بالجنيه','From the number of guests':'من عدد الضيوف','From the average check':'من متوسط الفاتورة','More guests did more of the work':'زيادة الضيوف كان لها الدور الأكبر','A higher average check did more of the work':'ارتفاع متوسط الفاتورة كان له الدور الأكبر','Growth is steady':'النمو ثابت','Growth is speeding up':'النمو بيتسارع','Growth is slowing down':'النمو بيتباطأ','Growth month by month':'النمو شهرًا بشهر','Growth table':'جدول النمو','Total':'الإجمالي','Monthly growth of sales, guests and average check':'النمو الشهري للمبيعات والضيوف ومتوسط الفاتورة',
   'Same month last year':'نفس الشهر السنة الماضية','Above last year':'فوق السنة الماضية','Remaining to match last year':'المتبقي ليساوي السنة الماضية','Last year, full month':'السنة الماضية، الشهر كامل','Last year, same days':'السنة الماضية، نفس الأيام',
   'Month still running':'الشهر لسه شغال','Sales baseline month':'شهر الأساس للمبيعات','No earlier month to compare':'لا يوجد شهر سابق للمقارنة','Nothing here':'لا شيء هنا','Nothing unusual':'لا شيء غير معتاد',
@@ -325,6 +326,10 @@ const I18N=(()=>{
    [/^% change, (\d{4}) against (\d{4})\. Green is up, red is down\.$/,'نسبة التغيّر %، $1 مقابل $2. الأخضر زيادة والأحمر نقص.',1],
    [/^First (\d+) months of sales$/,'مبيعات أول $1 شهور',1],
    [/^Last (\d+) months of sales$/,'مبيعات آخر $1 شهور',1],
+   [/^Per day, (\d{4}) against (\d{4}), leaving out the days of Ramadan and Eid al-Fitr$/,'لليوم الواحد، $1 مقابل $2، من غير أيام رمضان وعيد الفطر',1],
+   [/^Per day, Ramadan (\d{4}) against Ramadan (\d{4})$/,'لليوم الواحد، رمضان $1 مقابل رمضان $2',1],
+   [/^(\w+ \d{4}) has (\d+) days of Ramadan and Eid, (\w+ \d{4}) has (\d+)$/,'$1 فيه $2 يوم رمضان وعيد، و$3 فيه $4',1],
+   [/^Ramadan moves about 11 days earlier each year, so the same month can hold a different number of fasting days\. Per day, leaving them out:$/,'رمضان بيتقدم حوالي 11 يوم كل سنة، فنفس الشهر ممكن يكون فيه عدد أيام صيام مختلف. لليوم الواحد، من غير الأيام دي:',1],
    [/^Latest day: (.+)$/,'آخر يوم: $1',1],
    [/^(.+), worked out from your data$/,'$1، محسوبة من بياناتك',1],
    [/^Vs (.+)$/,'مقارنة ب$1',1],
@@ -871,6 +876,9 @@ function calendarWeeks(days,y,m){
   return {weeks,max:vals.length?Math.max(...vals):0,min:vals.length?Math.min(...vals):0};
 }
 /*/LOGIC*/
+const fastDay=x=>HOLIDAYS.some(([n,a,b])=>n!=='Eid al-Adha'&&dk(x)>=a&&dk(x)<=b);
+const rate=ds=>{const n=ds.length; if(!n) return null; const t=ds.reduce((a,x)=>a+x.total,0), g=ds.reduce((a,x)=>a+x.guests,0); return {n,s:t/n,g:g/n,c:g?t/g:0}};
+const rateRows=(A,B)=>[['Sales a day',A.s,B.s],['Guests a day',A.g,B.g],['Average check',A.c,B.c]].map(([l,a,b])=>`<div class="item"><span class="dot" style="background:var(--${b>=a?'good':'bad'})"></span><p>${l}<small>${f(a)} → ${f(b)}</small></p><b class="delta ${b>=a?'up':'down'}">${(b>=a?'+':'−')+Math.abs((b/a-1)*100).toFixed(1)}%</b></div>`).join('');
 function cmpPage(kind){
   const isY=kind==='years';
   const tog=isY?'':`<div class="card glass s12"><div class="seg" role="group" aria-label="View"><button type="button" data-cview="months" aria-pressed="${cview==='months'}">By month</button><button type="button" data-cview="periods" aria-pressed="${cview==='periods'}">Custom periods</button></div></div>`;
@@ -908,6 +916,11 @@ function cmpPage(kind){
     const rows=rec.map(r=>`<tr><td>${MN[r.m-1]}</td>${mG(r).map(v=>`<td><span class="delta ${cls(v)}">${pc(v)}</span></td>`).join('')}</tr>`).join('')+`<tr><td><b>Total</b></td>${[g(Sb,Sa),g(Gb,Ga),g(Cb,Ca)].map(v=>`<td><span class="delta ${cls(v)}">${pc(v)}</span></td>`).join('')}</tr>`;
     return `<div class="card glass s12"><h2>Year growth</h2><div class="sub">${yb} compared with ${ya}, ${cm.length} full months in both years, ${MN[cm[0]-1]} to ${MN[cm[cm.length-1]-1]}</div></div>
     ${kc('Sales',Sa,Sb,g(Sb,Sa),short,' EGP')}${kc('Guests',Ga,Gb,g(Gb,Ga),f,'')}${kc('Average check',Ca,Cb,g(Cb,Ca),f,' EGP')}
+    ${(()=>{const inM=x=>cm.includes(x.m), A=rate(days.filter(x=>x.y===ya&&inM(x)&&!fastDay(x))), B=rate(days.filter(x=>x.y===yb&&inM(x)&&!fastDay(x)));
+      const rw=y=>{const r=RAMADAN.find(q=>q[0]===y); return r?rate(days.filter(x=>dk(x)>=r[1]&&dk(x)<=r[2])):null}, RA=rw(ya), RB=rw(yb);
+      const c1=A&&B?`<div class="card glass s6"><h2>Without Ramadan and Eid</h2><div class="sub">Per day, ${yb} against ${ya}, leaving out the days of Ramadan and Eid al-Fitr</div><div class="list">${rateRows(A,B)}</div></div>`:'';
+      const c2=RA&&RB?`<div class="card glass s6"><h2>Ramadan against Ramadan</h2><div class="sub">Per day, Ramadan ${yb} against Ramadan ${ya}</div><div class="list">${rateRows(RA,RB)}</div></div>`:'';
+      return c1+c2})()}
     <div class="card glass s12"><h2>Growth month by month</h2><div class="sub">${yb} against ${ya}, % change</div>${legend}${chart}</div>
     <div class="card glass s12"><h2>What drove the change</h2><div class="sub">Sales change split into guests and average check, in EGP</div><div class="list">${eff('From the number of guests',gE)}${eff('From the average check',cE)}<div class="item"><span class="dot" style="background:var(--muted)"></span><p>${bigger}</p></div>${trend}</div></div>
     <div class="card glass s12"><h2>Growth table</h2><div class="sub">% change, ${yb} against ${ya}. Green is up, red is down.</div><div class="tablewrap"><table><thead><tr><th>Month</th><th>Sales</th><th>Guests</th><th>Average check</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
@@ -940,7 +953,9 @@ function cmpPage(kind){
   const {side,rose,fell,table}=monthParts||{};
   const everyMonth=`<div class="card glass s12"><h2>Every month, every year</h2><div class="sub">${X.name}${X.unit?', '+X.unit:''}.${isY?'':' '+mon+' is highlighted.'}</div>${seg}<div class="tablewrap"><table><thead><tr><th>Month</th>${YRS.map(y=>`<th>${y}</th>`).join('')}<th>2025 vs 2024</th><th>2026 vs 2025</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
   if(isY) return controls+yearBlock+everyMonth;
-  return `${tog}${controls}<div class="card glass s12"><h2>In short</h2><div class="sub">${mon} ${yb} compared with ${mon} ${ya}</div>${narrative(ra,rb,mon+' '+ya,mon+' '+yb)}</div>${side(rose,'What went up','good')}${side(fell,'What went down','bad')}${table}${headToHead(cmp.m,ya,yb,cmp.mode)}`;
+  const fa=da.filter(fastDay), fb=db.filter(fastDay), nA=rate(da.filter(x=>!fastDay(x))), nB=rate(db.filter(x=>!fastDay(x)));
+  const ramNote=Math.abs(fa.length-fb.length)>=4?`<div class="card glass s12"><h2>Ramadan changes this comparison</h2><div class="sub">${mon} ${ya} has ${fa.length} days of Ramadan and Eid, ${mon} ${yb} has ${fb.length}</div><p class="note">Ramadan moves about 11 days earlier each year, so the same month can hold a different number of fasting days. Per day, leaving them out:</p>${nA&&nB?`<div class="list">${rateRows(nA,nB)}</div>`:'<p class="note">One of the months has no normal days to compare.</p>'}</div>`:'';
+  return `${tog}${controls}<div class="card glass s12"><h2>In short</h2><div class="sub">${mon} ${yb} compared with ${mon} ${ya}</div>${narrative(ra,rb,mon+' '+ya,mon+' '+yb)}</div>${ramNote}${side(rose,'What went up','good')}${side(fell,'What went down','bad')}${table}${headToHead(cmp.m,ya,yb,cmp.mode)}`;
 }
 const pages = {
  overview:{title:'Overview', html(){

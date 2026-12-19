@@ -52,3 +52,8 @@ The separate "Periods" page is now a toggle at the top of the Years page ("By mo
 - **Months**: one month against the same month of another year (In short, what went up/down, all numbers, daily charts, weekday table) plus the "Custom periods" toggle.
 - **Years**: whole-year results only: year growth (sales, guests, average check), what drove it, month-by-month growth, growth table, and "Every month, every year" with the metric switch.
 Old `#periods` links open Months > Custom periods.
+
+## Ramadan-aware comparisons
+- Years: "Without Ramadan and Eid" (per-day sales, guests, check outside the fast and Eid al-Fitr) and "Ramadan against Ramadan".
+- Months: when the two months hold 4+ different days of Ramadan/Eid, a card compares them per day without those days.
+Dates are the approximate ones in HOLIDAYS / RAMADAN.
