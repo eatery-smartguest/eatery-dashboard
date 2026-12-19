@@ -61,3 +61,6 @@ Dates are the approximate ones in HOLIDAYS / RAMADAN.
 ## Three pages
 Overview, Comparisons (Months / Years / Custom periods toggle) and Details (Sales / Guests / Patterns / Payments toggle). Old hashes (#sales, #guests, #patterns, #payments, #months, #years, #periods) still open the right view.
 Ramadan and Eid dates follow Egypt's Dar al-Ifta (2027 is expected, check when announced).
+
+## Overview, one management screen
+Order: What needs action (up to 3 items, worst first), 4 numbers (sales and guests and average check against the same days last year, plus the month forecast while the month runs), where the month stands (targets, same month last year, outlook, pace), why it changed, day by day, then all-data insights. Removed the separate Alerts and "Needs attention" cards (merged into the action card), and the 8-week-forecast duplicate. Backup branch: `backup-before-overview-redo`.
