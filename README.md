@@ -78,3 +78,7 @@ Daily sales now has a 7-day average line over the faint daily line. Overview has
 
 ## Data quality (Details > Payments)
 New "Data quality" card on top: missing days between the first and last day, days with no sales or no guests, identical sales and guests two days running, average check far (1.8x) from the last 30 days, and the Visa + Cash + Instapay check. Latest 10 of each kind. Test: `tests/quality.test.js`. Backup branch: `backup-before-quality`.
+
+## Share and export (bottom of Overview)
+- "Copy weekly summary": last 7 days against the 7 before (sales, guests, average check, best and lowest day, month so far against target), as plain text for WhatsApp. Arabic when the page is in Arabic.
+- "Download Excel file": every daily row as `eatery-daily-sales.csv` (date, weekday, sales, guests, average check, Visa, Cash, Instapay), with a byte-order mark so Excel opens it cleanly. Test: `tests/export.test.js`. Backup branch: `backup-before-export`.

@@ -185,6 +185,7 @@ input[type=date]:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 [dir=rtl] #tip,[dir=rtl] .ring,[dir=rtl] .delta{direction:rtl}
 .hbtn#lang{font-weight:700;min-width:44px}
 .sec{grid-column:1/-1;margin:16px 2px -4px;font:600 12px/1.2 var(--f-body,inherit);color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.shr{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
 </style>
 
 <div class="app">
@@ -269,7 +270,7 @@ const I18N=(()=>{
   'Days counted':'أيام محسوبة','Sales, all time':'المبيعات، كل الفترة','Guests, all time':'الضيوف، كل الفترة','Sales a day':'المبيعات في اليوم','Guests a day':'الضيوف في اليوم',
   'Period A':'الفترة أ','Period B':'الفترة ب','Momentum':'الزخم','Rank':'الترتيب','Payments ':'المدفوعات','Weakest day sales':'مبيعات أضعف يوم','Best day sales':'مبيعات أفضل يوم',
   'Best day guests':'ضيوف أفضل يوم','Sales per day':'المبيعات في اليوم','Visa share of sales':'نسبة الفيزا من المبيعات','Cash share of sales':'نسبة الكاش من المبيعات',
-  'vs last year':'عن السنة الماضية','7-day average':'متوسط 7 أيام','Year so far against last year':'السنة حتى الآن مقابل السنة الماضية','Likely range':'النطاق المتوقع','8 times out of 10 the month ends between these':'8 مرات من 10 الشهر بيقفل بين الرقمين دول','Each day is compared with the last 8 same weekdays outside Ramadan and Eid, and flagged when it is 3 times further than their normal spread.':'كل يوم بيتقارن بآخر 8 أيام زيه من نفس يوم الأسبوع برا رمضان والعيد، ويتعلّم لو بعد عنهم أكتر من 3 مرات من تذبذبهم الطبيعي.','Weekday by month':'يوم الأسبوع × الشهر','Average sales per day, in thousands of EGP. Darker is stronger.':'متوسط المبيعات في اليوم، بالألف جنيه. الأغمق أقوى.','A month with Ramadan is lower for every weekday.':'الشهر اللي فيه رمضان أقل في كل أيام الأسبوع.','Guests or price':'زحمة ولا سعر','Each month against the same month last year. The last column is the bigger of the two moves.':'كل شهر مقابل نفس الشهر السنة الماضية. العمود الأخير بيوضح الحركة الأكبر من الاتنين.','Guests a day':'ضيوف في اليوم','Average check, EGP':'متوسط الفاتورة، جنيه','Main driver':'السبب الأساسي','Price':'السعر','Data quality':'جودة البيانات','Things to look at are listed here.':'فيه حاجات محتاجة تبص عليها وهي مكتوبة هنا.','Nothing to fix.':'مفيش حاجة تتصلّح.','Missing days':'أيام ناقصة','Days with no sales or no guests':'أيام من غير مبيعات أو من غير ضيوف','Same figures two days in a row':'نفس الأرقام يومين ورا بعض','Average check far from usual':'متوسط فاتورة بعيد عن المعتاد','Visa + Cash + Instapay not equal to the total':'فيزا + كاش + إنستاباي مش مساوية للإجمالي','Listed in Payment checks below':'مكتوبة في فحص المدفوعات تحت','Every day adds up to within 1,000 EGP':'كل يوم مجموعه قريب من الإجمالي في حدود 1,000 جنيه','No gaps between the first and the last day':'مفيش أيام ناقصة بين أول يوم وآخر يوم','Every day has sales and guests':'كل يوم فيه مبيعات وضيوف','No pair of days has identical sales and guests':'مفيش يومين بنفس المبيعات والضيوف','No day has an average check far from the last 30 days':'مفيش يوم متوسط فاتورته بعيد عن آخر 30 يوم','Only the latest 10 of each kind are shown.':'بتظهر آخر 10 حالات بس من كل نوع.','What needs action':'اللي محتاج تتحرك فيه','Where the month stands':'وضع الشهر','Why it changed':'ليه اتغيّر','Day by day':'يومًا بيوم','Across all your data':'على كل بياناتك','Month forecast':'توقع الشهر','On track for the target':'ماشي على الهدف','Behind the target':'متأخر عن الهدف','Behind the month target':'متأخر عن هدف الشهر',
+  'vs last year':'عن السنة الماضية','7-day average':'متوسط 7 أيام','Year so far against last year':'السنة حتى الآن مقابل السنة الماضية','Likely range':'النطاق المتوقع','8 times out of 10 the month ends between these':'8 مرات من 10 الشهر بيقفل بين الرقمين دول','Each day is compared with the last 8 same weekdays outside Ramadan and Eid, and flagged when it is 3 times further than their normal spread.':'كل يوم بيتقارن بآخر 8 أيام زيه من نفس يوم الأسبوع برا رمضان والعيد، ويتعلّم لو بعد عنهم أكتر من 3 مرات من تذبذبهم الطبيعي.','Weekday by month':'يوم الأسبوع × الشهر','Average sales per day, in thousands of EGP. Darker is stronger.':'متوسط المبيعات في اليوم، بالألف جنيه. الأغمق أقوى.','A month with Ramadan is lower for every weekday.':'الشهر اللي فيه رمضان أقل في كل أيام الأسبوع.','Guests or price':'زحمة ولا سعر','Each month against the same month last year. The last column is the bigger of the two moves.':'كل شهر مقابل نفس الشهر السنة الماضية. العمود الأخير بيوضح الحركة الأكبر من الاتنين.','Guests a day':'ضيوف في اليوم','Average check, EGP':'متوسط الفاتورة، جنيه','Main driver':'السبب الأساسي','Price':'السعر','Data quality':'جودة البيانات','Things to look at are listed here.':'فيه حاجات محتاجة تبص عليها وهي مكتوبة هنا.','Nothing to fix.':'مفيش حاجة تتصلّح.','Missing days':'أيام ناقصة','Days with no sales or no guests':'أيام من غير مبيعات أو من غير ضيوف','Same figures two days in a row':'نفس الأرقام يومين ورا بعض','Average check far from usual':'متوسط فاتورة بعيد عن المعتاد','Visa + Cash + Instapay not equal to the total':'فيزا + كاش + إنستاباي مش مساوية للإجمالي','Listed in Payment checks below':'مكتوبة في فحص المدفوعات تحت','Every day adds up to within 1,000 EGP':'كل يوم مجموعه قريب من الإجمالي في حدود 1,000 جنيه','No gaps between the first and the last day':'مفيش أيام ناقصة بين أول يوم وآخر يوم','Every day has sales and guests':'كل يوم فيه مبيعات وضيوف','No pair of days has identical sales and guests':'مفيش يومين بنفس المبيعات والضيوف','No day has an average check far from the last 30 days':'مفيش يوم متوسط فاتورته بعيد عن آخر 30 يوم','Only the latest 10 of each kind are shown.':'بتظهر آخر 10 حالات بس من كل نوع.','Share and export':'مشاركة وتصدير','Weekly summary for WhatsApp, and all daily rows for Excel':'ملخص أسبوعي للواتساب، وكل الأيام لإكسيل','Copy weekly summary':'نسخ الملخص الأسبوعي','Download Excel file':'تحميل ملف إكسيل','What needs action':'اللي محتاج تتحرك فيه','Where the month stands':'وضع الشهر','Why it changed':'ليه اتغيّر','Day by day':'يومًا بيوم','Across all your data':'على كل بياناتك','Month forecast':'توقع الشهر','On track for the target':'ماشي على الهدف','Behind the target':'متأخر عن الهدف','Behind the month target':'متأخر عن هدف الشهر',
   'Comparisons':'المقارنات','Details':'التفاصيل','Years':'السنوات','Patterns':'الأنماط','Payments':'المدفوعات',
   'By month':'بالشهر','Months':'الشهور','Compare months':'مقارنة الشهور','Choose two different years above.':'اختر سنتين مختلفتين من فوق.','Custom periods':'فترات مخصصة','View':'العرض',
   'Without Ramadan and Eid':'من غير رمضان والعيد','Ramadan against Ramadan':'رمضان مقابل رمضان','Ramadan changes this comparison':'رمضان بيغيّر المقارنة دي','Sales a day':'المبيعات في اليوم','Guests a day':'الضيوف في اليوم','One of the months has no normal days to compare.':'أحد الشهرين ما فيهوش أيام عادية للمقارنة.',
@@ -342,6 +343,14 @@ const I18N=(()=>{
    [/^(\d+) days checked\. Things to look at are listed here\.$/,'تم فحص $1 يوم. فيه حاجات محتاجة تبص عليها مكتوبة هنا.',1],
    [/^(.+): (\d+) missing$/,'$1: ناقص $2',1],
    [/^(.+): ([\d,]+) EGP, usual ([\d,]+) EGP$/,'$1: $2 جنيه، المعتاد $3 جنيه',1],
+   [/^Eatery weekly summary$/,'ملخص Eatery الأسبوعي',1],
+   [/^(\S+ \d+ \S+) to (\S+ \d+ \S+ \d{4})$/,'$1 إلى $2',1],
+   [new RegExp('^Sales '+N+' EGP \\(([+−][\\d.]+%) vs the week before\\)$'),'المبيعات $1 جنيه ($2 عن الأسبوع اللي قبله)',1],
+   [new RegExp('^Guests '+N+' \\(([+−][\\d.]+%) vs the week before\\)$'),'الضيوف $1 ($2 عن الأسبوع اللي قبله)',1],
+   [new RegExp('^Average check '+N+' EGP \\(([+−][\\d.]+%) vs the week before\\)$'),'متوسط الفاتورة $1 جنيه ($2 عن الأسبوع اللي قبله)',1],
+   [new RegExp('^Best day (.+): '+N+' EGP$'),'أفضل يوم $1: $2 جنيه',1],
+   [new RegExp('^Lowest day (.+): '+N+' EGP$'),'أضعف يوم $1: $2 جنيه',1],
+   [new RegExp('^(\\w+) so far: '+N+' EGP(?:, (\\d+)% of the '+N+' EGP target)?$'),(m,mo,a,p,t)=>`${mo} حتى الآن: ${a} جنيه`+(p?`، ${p}% من هدف ${t} جنيه`:''),1],
    [/^Latest day: (.+)\. Most important first$/,'آخر يوم: $1. الأهم أولًا',1],
    [/^([\d,]+) EGP a day are needed for the rest of the month\.$/,'$1 جنيه في اليوم مطلوبة لباقي الشهر.',1],
    [/^Latest day: (.+)$/,'آخر يوم: $1',1],
@@ -813,6 +822,22 @@ function payChecks(days){
   return days.filter(x=>x.visa!=null&&x.cash!=null).map(x=>({...x,gap:x.total-x.visa-x.cash-(x.insta||0)}))
     .filter(x=>Math.abs(x.gap)>1000&&(x.insta!=null||x.gap<0)).sort((a,b)=>Math.abs(b.gap)-Math.abs(a.gap));
 }
+/* last 7 days against the 7 before, as plain lines for WhatsApp */
+function weeklySummary(days,months,targets){
+  const n=days.length; if(n<14) return null;
+  const a=days.slice(-7), b=days.slice(-14,-7), T=L_sum(a,'total'), T0=L_sum(b,'total'), G=L_sum(a,'guests'), G0=L_sum(b,'guests');
+  const P=(x,y)=>y?(x>=y?'+':'−')+Math.abs((x/y-1)*100).toFixed(1)+'%':'', best=a.reduce((p,q)=>q.total>p.total?q:p), low=a.reduce((p,q)=>q.total<p.total?q:p);
+  const out=[`Eatery weekly summary`,`${dayLbl(a[0])} to ${dayLbl(a[6])} ${a[6].y}`,`Sales ${f(T)} EGP (${P(T,T0)} vs the week before)`,`Guests ${f(G)} (${P(G,G0)} vs the week before)`,`Average check ${f(G?T/G:0)} EGP (${P(G?T/G:0,G0?T0/G0:0)} vs the week before)`,`Best day ${dayLbl(best)}: ${f(best.total)} EGP`,`Lowest day ${dayLbl(low)}: ${f(low.total)} EGP`];
+  const R=months[months.length-1], tg=targets&&R?targets[R.y*100+R.m]:null;
+  if(R&&R.part) out.push(`${MN[R.m-1]} so far: ${f(R.total)} EGP`+(tg?`, ${(R.total/tg*100).toFixed(0)}% of the ${f(tg)} EGP target`:''));
+  return out.join('\n');
+}
+/* all daily rows as CSV text; the byte order mark lets Excel read Arabic and numbers correctly */
+function dailyCsv(days){
+  const h=['Date','Weekday','Sales','Guests','Average check','Visa','Cash','Instapay'], pad=v=>String(v).padStart(2,'0');
+  const rows=days.map(x=>[`${x.y}-${pad(x.m)}-${pad(x.d)}`,WK[wkIdx(x.wd)],x.total,x.guests,x.guests?Math.round(x.total/x.guests):'',x.visa??'',x.cash??'',x.insta??''].join(','));
+  return '\ufeff'+[h.join(',')].concat(rows).join('\r\n');
+}
 /* data quality: gaps, zero days, repeated figures, odd checks, payment gaps */
 function dataQuality(days){
   const out={missing:[],zero:[],repeat:[],odd:[],pay:payChecks(days).length,n:days.length};
@@ -1077,6 +1102,7 @@ const pages = {
   <div class="card glass s12"><h2>Daily sales</h2><div class="sub">${lbl(M)}, EGP${(()=>{const S=seasonIn(M.y,M.m);return S.length?` · ${S.map(s=>`${s.name} ${s.from===s.to?'day '+s.from:'days '+s.from+' to '+s.to}`).join(', ')} (shaded)`:''})()}</div>${lineChart({series:[{name:'Sales',data:ds.map(x=>x.total),color:'rgba(232,100,44,.45)'},{name:'7-day average',data:ds.map((x,i)=>i<6?null:ds.slice(i-6,i+1).reduce((a,b)=>a+b.total,0)/7),color:'#f4f1ea'}],xlabels:ds.map(x=>[1,8,15,22,ds.length].includes(x.d)?String(x.d):''),aria:'Daily sales with 7-day average',tips:ds.map(x=>dayName(x)+' '+MN[M.m-1]),tipFmt:v=>f(v)+' EGP',bands:seasonIn(M.y,M.m).map(s=>({a:s.from-1,b:Math.min(s.to,ds.length)-1})).filter(b=>b.a<=b.b)})}</div>
   ${CP.cal}
   <div class="card glass s7"><h2>Payment mix</h2><div class="sub">Share of sales</div>${bars([['Visa',pct(M.visa,M.total),'w',pct(M.visa,M.total).toFixed(1)+'%'],['Cash',pct(M.cash,M.total),'',pct(M.cash,M.total).toFixed(1)+'%'],...instaBar(M),['Not itemised',gp,'b',gp.toFixed(1)+'%']])}</div>
+  <div class="card glass s12"><h2>Share and export</h2><div class="sub">Weekly summary for WhatsApp, and all daily rows for Excel</div><div class="shr"><button type="button" class="hbtn" id="weekly">Copy weekly summary</button><button type="button" class="hbtn" id="csv">Download Excel file</button></div></div>
   <h3 class="sec">Across all your data</h3>
   ${TI.length?`<div class="card glass s12"><h2>Top insights</h2><div class="sub">Across all your data, up to ${dayLbl(days[days.length-1])} ${days[days.length-1].y}</div><ol class="top">${TI.map(([t,h,x])=>`<li style="--c:${tc[t]}"><b>${h}</b><span>${x}</span></li>`).join('')}</ol></div>`:''}
 `; }},
@@ -1249,6 +1275,11 @@ view.addEventListener('change',e=>{const pi=e.target.closest('[data-per]');if(pi
 view.addEventListener('click',e=>{const cv=e.target.closest('[data-cview]');if(cv){cview=cv.dataset.cview;go(current,false,true);return}const dv=e.target.closest('[data-dview]');if(dv){dview=dv.dataset.dview;go(current,false,true);return}const b=e.target.closest('[data-metric]');if(b){metric=b.dataset.metric;go(current,false,true)}const pb=e.target.closest('[data-preset]');if(pb){Object.assign(per,PRE[pb.dataset.preset]());go(current,false,true)}});
 monthSel.addEventListener('change',()=>{sel=+monthSel.value;{const r=months[sel];cmp.m=r.m;cmp.b=r.y;cmp.a=r.y-1}go(current,false,true)});
 document.getElementById('print').addEventListener('click',()=>print());
+view.addEventListener('click',async e=>{
+  const w=e.target.closest('#weekly'); if(w){const t0=weeklySummary(days,months,targets); if(!t0) return; const t=I18N.lang==='ar'?t0.split('\n').map(I18N.line).join('\n'):t0, keep=w.textContent;
+    try{await navigator.clipboard.writeText(t); w.textContent='Copied'}catch(x){prompt('Copy this text',t)} setTimeout(()=>w.textContent=keep,1600); return}
+  const c=e.target.closest('#csv'); if(c){const u=URL.createObjectURL(new Blob([dailyCsv(days)],{type:'text/csv;charset=utf-8'})), a=document.createElement('a'); a.href=u; a.download='eatery-daily-sales.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000)}
+});
 document.getElementById('copy').addEventListener('click',async e=>{
   const b=e.currentTarget, t0=summary(months,days,sel,outlook(months,days,targets),alerts(months,days)), t=I18N.lang==='ar'?t0.split('\n').map(I18N.line).join('\n'):t0;
   try{ await navigator.clipboard.writeText(t); b.textContent='Copied'; }catch(x){ prompt('Copy this text',t); }
