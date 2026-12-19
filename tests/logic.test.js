@@ -78,9 +78,9 @@ console.log('LOGIC OK');
   const U=mk([rec(2026,10,d)]).unusualDays(d,2026,10); assert.strictEqual(U.length,1); assert.strictEqual(U[0].d,31); assert(U[0].dev<-.7);
   assert.strictEqual(mk([rec(2026,10,oct)]).unusualDays(oct,2026,10).length,0);
 }
-// seasons: Ramadan 2026 starts 18 Feb; Eid al-Fitr 20-22 Mar; May has Eid al-Adha; November has none
+// seasons: Ramadan 2026 starts 19 Feb (Dar al-Ifta); Eid al-Fitr 20-22 Mar; May has Eid al-Adha; November has none
 {
-  const S=mk([rec(2026,10,oct)]).seasonIn; assert.deepStrictEqual(S(2026,2),[{name:'Ramadan',from:18,to:28}]);
+  const S=mk([rec(2026,10,oct)]).seasonIn; assert.deepStrictEqual(S(2026,2),[{name:'Ramadan',from:19,to:28}]);
   assert.deepStrictEqual(S(2026,3).map(x=>x.name),['Ramadan','Eid al-Fitr']); assert.strictEqual(S(2026,11).length,0);
   assert.strictEqual(S(2026,5)[0].name,'Eid al-Adha');
 }
