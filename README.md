@@ -41,3 +41,6 @@ A donut and list for the selected month against the same month of the previous y
 
 ## Year growth (Years page)
 Two selected years compared over the full months present in both: growth % of sales, guests and average check (cards, monthly bar chart, table), the split of the sales change between guests and average check, and whether growth is speeding up or slowing down (first half vs second half of the matched months).
+
+## Cleanup (2026-12-19)
+Removed duplicates: Overview "In short" (covered by KPI deltas and Growth bridge), Overview "Average sales by weekday" (kept in Patterns), Years "across the year" chart (the metric switch now sits on "Every month, every year"; the chart is on Sales and Guests pages).
