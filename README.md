@@ -32,3 +32,6 @@ The page is a PWA (`manifest.webmanifest` and `icons/`). Android and laptop Chro
 - **Shaded Ramadan and Eid days** on the Daily sales chart.
 - Everything is static: no sound, no extra animation.
 - To go back to the version before these additions: branch `backup-before-visuals` (commit aa26e9d).
+
+## Arabic / English
+The **AR / EN** button in the header switches the whole dashboard to Arabic (right-to-left) and back. The choice is kept in the browser (`eatery_lang`). Translation lives in the `/*I18N*/` block of `index.html`: labels in a dictionary, sentences as patterns. Text without a rule stays English. Test: `node tests/i18n.test.js`. Backup before this change: branch `backup-before-arabic`.

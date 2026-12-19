@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-title" content="Eatery"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Figtree:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Figtree:wght@400;500;600&family=Cairo:wght@400;600;700&display=swap">
 <style>
 
 /* Layout: glass sidebar + 12-column card grid; cards land in reading order, pages cross-fade. Single dark look by choice. */
@@ -173,6 +173,17 @@ input[type=date]:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .top li{counter-increment:t;display:grid;grid-template-columns:28px 1fr;column-gap:10px;padding:10px 12px;border-radius:12px;background:var(--glass-2);border-left:3px solid var(--c)}
 .top li::before{content:counter(t);grid-row:span 2;font:700 15px var(--f-display);color:var(--c);align-self:start}
 .top b{font-weight:600}.top span{color:var(--muted);font-size:12.5px;line-height:1.5}
+
+/* Arabic: right-to-left, Cairo font, charts stay left-to-right */
+[dir=rtl]{--f-body:"Cairo","Figtree",system-ui,sans-serif;--f-display:"Cairo","Bricolage Grotesque",system-ui,sans-serif}
+[dir=rtl] svg{direction:ltr}
+[dir=rtl] th,[dir=rtl] td{text-align:left}[dir=rtl] th:first-child,[dir=rtl] td:first-child{text-align:right}
+[dir=rtl] th{text-transform:none;letter-spacing:0}
+[dir=rtl] .top li{border-left:0;border-right:3px solid var(--c)}
+[dir=rtl] .legend i,[dir=rtl] #tip i{margin-right:0;margin-left:6px}
+[dir=rtl] .pw input{padding-right:12px;padding-left:64px}[dir=rtl] .gbox .eye{right:auto;left:4px}
+[dir=rtl] #tip,[dir=rtl] .ring,[dir=rtl] .delta{direction:rtl}
+.hbtn#lang{font-weight:700;min-width:44px}
 </style>
 
 <div class="app">
@@ -184,7 +195,7 @@ input[type=date]:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
   <main>
     <header>
       <div><small id="date"></small><h1 id="title">Overview</h1></div>
-      <div class="hd"><label for="month" class="pill">Month</label><select id="month"></select><button id="copy" type="button" class="hbtn">Copy summary</button><button id="print" type="button" class="hbtn">Print / PDF</button><button id="add" type="button" class="hbtn add" hidden>+ Add day</button></div>
+      <div class="hd"><label for="month" class="pill">Month</label><select id="month"></select><button id="lang" type="button" class="hbtn">AR</button><button id="copy" type="button" class="hbtn">Copy summary</button><button id="print" type="button" class="hbtn">Print / PDF</button><button id="add" type="button" class="hbtn add" hidden>+ Add day</button></div>
     </header>
     <div id="view" class="grid"></div>
   </main>
@@ -217,6 +228,272 @@ input[type=date]:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 <button id="gretry" type="button" hidden>Try again</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script>
+/*I18N*/
+/* Arabic / English switch. The page is built in English; when Arabic is chosen every piece of text that appears on screen is
+   translated as it is added (sentences by pattern, labels by dictionary). Text with no rule stays English, nothing breaks.
+   Switching reloads the page. The choice is kept in localStorage under eatery_lang. */
+const I18N=(()=>{
+  let lang='en'; try{ if(localStorage.getItem('eatery_lang')==='ar') lang='ar'; }catch(e){}
+  const MNA={Jan:'يناير',Feb:'فبراير',Mar:'مارس',Apr:'أبريل',May:'مايو',Jun:'يونيو',Jul:'يوليو',Aug:'أغسطس',Sep:'سبتمبر',Oct:'أكتوبر',Nov:'نوفمبر',Dec:'ديسمبر'};
+  const WKA={Sat:'السبت',Sun:'الأحد',Mon:'الاثنين',Tue:'الثلاثاء',Wed:'الأربعاء',Thu:'الخميس',Fri:'الجمعة'};
+  // single words and phrases that stand alone in the page
+  const D={'Overview':'نظرة عامة','Sales':'المبيعات','Guests':'الضيوف','Years':'السنوات','Periods':'الفترات','Patterns':'الأنماط','Payments':'المدفوعات',
+  'Compare years':'مقارنة السنوات','Custom periods':'فترات مخصصة','Month':'الشهر','Copy summary':'نسخ الملخص','Copied':'تم النسخ','Print / PDF':'طباعة / PDF',
+  '+ Add day':'+ إضافة يوم','October branch':'فرع أكتوبر','Eatery sales':'مبيعات Eatery','Add a day':'إضافة يوم','Paste the daily message (optional)':'الصق رسالة اليوم (اختياري)',
+  'Fill the form from the message':'املأ النموذج من الرسالة','Date':'التاريخ','Total sales':'إجمالي المبيعات','Visa':'فيزا','Cash':'كاش','Instapay':'إنستاباي','Cancel':'إلغاء',
+  'Save day':'حفظ اليوم','Replace saved day':'استبدال اليوم المحفوظ','Password':'كلمة السر','Show':'إظهار','Hide':'إخفاء','Try again':'حاول مرة أخرى','Open':'فتح',
+  'Loading your sales…':'جاري تحميل المبيعات…','Saving…':'جاري الحفظ…','Total':'الإجمالي','Show password':'إظهار كلمة السر','Hide password':'إخفاء كلمة السر',
+  'Leave a payment box empty if you don\'t have it. Empty means not provided, not zero.':'اترك خانة الدفع فارغة إذا لم يتوفر الرقم. الفارغ يعني غير مُدخل وليس صفرًا.',
+  'Enter the dashboard password.':'اكتب كلمة سر الداشبورد.','That password is not right. Try again.':'كلمة السر غير صحيحة. حاول مرة أخرى.',
+  'Could not reach the sheet. Check the internet and try again.':'تعذر الوصول إلى الشيت. تأكد من الإنترنت وحاول مرة أخرى.',
+  'Pick a date':'اختر تاريخًا','Future dates are not allowed':'لا يمكن اختيار تاريخ في المستقبل','Dates start from 1 Jan 2024':'التواريخ تبدأ من 1 يناير 2024',
+  'Enter the total':'اكتب الإجمالي','Enter the number of guests':'اكتب عدد الضيوف','Enter a number up to 5,000,000':'اكتب رقمًا حتى 5,000,000','Whole number up to 5,000':'رقم صحيح حتى 5,000',
+  'Reloading the dashboard…':'جاري إعادة تحميل الداشبورد…',
+  'The password has changed. Reload the page and enter it again. Nothing was saved.':'تم تغيير كلمة السر. أعد تحميل الصفحة واكتبها من جديد. لم يتم حفظ شيء.',
+  'Not saved: could not reach the sheet. Your numbers are still in the form, try again.':'لم يتم الحفظ: تعذر الوصول إلى الشيت. أرقامك ما زالت في النموذج، حاول مرة أخرى.',
+  'This day is already in the sheet. Check old and new, then press Replace saved day, or Cancel.':'هذا اليوم موجود في الشيت بالفعل. راجع القديم والجديد، ثم اضغط «استبدال اليوم المحفوظ» أو «إلغاء».',
+  'Saved now':'المحفوظ حاليًا','Your entry':'ما كتبته الآن','Saved':'تم الحفظ','Replaced':'تم الاستبدال',
+  // cards and labels
+  'Top insights':'أهم الملاحظات','Key insights':'ملاحظات رئيسية','Alerts':'تنبيهات','Month outlook':'توقعات الشهر','Growth bridge':'جسر النمو','Unusual days':'أيام غير معتادة',
+  'In short':'باختصار','Daily sales':'المبيعات اليومية','Needs attention':'يحتاج انتباه','Calendar':'التقويم','Pace to target':'السير نحو الهدف','Payment mix':'توزيع المدفوعات',
+  'Average sales by weekday':'متوسط المبيعات حسب اليوم','Month target':'هدف الشهر','Year target':'هدف السنة','Achieved':'المحقق','Remaining':'المتبقي','Above the target':'فوق الهدف','Target':'الهدف',
+  'Average check':'متوسط الفاتورة','Avg check':'متوسط الفاتورة','Best day':'أفضل يوم','Guests per day':'الضيوف في اليوم','Busiest day':'أكثر يوم ازدحامًا',
+  'Sales by month':'المبيعات حسب الشهر','Top 5 days':'أفضل 5 أيام','Last 7 days of the month':'آخر 7 أيام من الشهر','Guests by month':'الضيوف حسب الشهر','Average check by month':'متوسط الفاتورة حسب الشهر',
+  'Average guests by weekday':'متوسط الضيوف حسب اليوم','Pick two different years':'اختر سنتين مختلفتين','Compare':'قارن','with':'مع','What went up':'ما ارتفع','What went down':'ما انخفض','All the numbers':'كل الأرقام',
+  'Daily sales, side by side':'المبيعات اليومية جنبًا إلى جنب','Daily guests, side by side':'الضيوف يوميًا جنبًا إلى جنب','Sales gained or lost per day':'ما ربحناه أو خسرناه في المبيعات كل يوم',
+  'Guests gained or lost per day':'ما ربحناه أو خسرناه من الضيوف كل يوم','By weekday':'حسب اليوم','Every month, every year':'كل شهر وكل سنة','Match days by':'قارن الأيام حسب',
+  'Best 5 days':'أفضل 5 أيام','Weakest 5 days':'أضعف 5 أيام','Weekdays':'أيام الأسبوع','Season':'الموسم','Ramadan':'رمضان','Cash share':'نسبة الكاش','Not itemised':'غير مفصّل',
+  'Payment checks':'فحص المدفوعات','Instapay share':'نسبة إنستاباي','Daily guests':'الضيوف يوميًا','Good':'جيد','Low':'منخفض','OK':'سليم','Check':'راجع','Info':'معلومة',
+  'Measure':'المقياس','Change':'التغيّر','Change %':'التغيّر %','Day':'اليوم','Days':'الأيام','Weekday':'اليوم','Year':'السنة','Last year':'السنة الماضية','Now':'الآن','Difference':'الفرق',
+  'Days counted':'أيام محسوبة','Sales, all time':'المبيعات، كل الفترة','Guests, all time':'الضيوف، كل الفترة','Sales a day':'المبيعات في اليوم','Guests a day':'الضيوف في اليوم',
+  'Period A':'الفترة أ','Period B':'الفترة ب','Momentum':'الزخم','Rank':'الترتيب','Payments ':'المدفوعات','Weakest day sales':'مبيعات أضعف يوم','Best day sales':'مبيعات أفضل يوم',
+  'Best day guests':'ضيوف أفضل يوم','Sales per day':'المبيعات في اليوم','Visa share of sales':'نسبة الفيزا من المبيعات','Cash share of sales':'نسبة الكاش من المبيعات',
+  'Month still running':'الشهر لسه شغال','Sales baseline month':'شهر الأساس للمبيعات','No earlier month to compare':'لا يوجد شهر سابق للمقارنة','Nothing here':'لا شيء هنا','Nothing unusual':'لا شيء غير معتاد',
+  'Share of sales':'نسبة من المبيعات','EGP per guest':'جنيه لكل ضيف','Year over year, EGP':'سنة مقابل سنة، بالجنيه','Sales, guests and average check':'المبيعات والضيوف ومتوسط الفاتورة',
+  'Each line is one year':'كل خط يمثل سنة','Cash as % of sales':'الكاش كنسبة من المبيعات','Sales minus Visa, Cash and Instapay, % of sales':'المبيعات ناقص الفيزا والكاش وإنستاباي، كنسبة من المبيعات',
+  'Green is better, red is worse.':'الأخضر أفضل، والأحمر أسوأ.','Pick':'اختر','Target line':'خط الهدف','So far':'حتى الآن','Forecast':'التوقع','vs last month':'مقارنة بالشهر الماضي',
+  'last 12 months':'آخر 12 شهرًا','Sales, last 12 months':'المبيعات، آخر 12 شهرًا','Sales across the year':'المبيعات على مدار السنة','Guests across the year':'الضيوف على مدار السنة','Average check across the year':'متوسط الفاتورة على مدار السنة',
+  'Day':'اليوم','Guests a day ':'الضيوف في اليوم','Year ':'السنة','Last 7 days vs the 7 before':'آخر 7 أيام مقابل الـ7 السابقة','Last 30 days vs the 30 before':'آخر 30 يومًا مقابل الـ30 السابقة',
+  'Period B vs the same dates last year':'الفترة ب مقابل نفس التواريخ في السنة الماضية','Ramadan 2026 vs 2025':'رمضان 2026 مقابل 2025','Period A from':'الفترة أ من','Period B from':'الفترة ب من','to':'إلى',
+  'No data for these dates':'لا توجد بيانات لهذه التواريخ','Metric':'المقياس','Pages':'الصفحات','Quick choices':'اختيارات سريعة',
+  'Sales Period A':'مبيعات الفترة أ','Sales Period B':'مبيعات الفترة ب','Guests Period A':'ضيوف الفترة أ','Guests Period B':'ضيوف الفترة ب',
+  'Total sales ':'إجمالي المبيعات','Not itemised ':'غير مفصّل','Day 1 of each period lined up':'اليوم الأول من كل فترة متوازٍ',
+  'Calendar of daily sales, darker is higher':'تقويم المبيعات اليومية، الأغمق أعلى','Monthly sales by year':'المبيعات الشهرية حسب السنة','Cash share by month':'نسبة الكاش حسب الشهر',
+  'Not itemised share by month':'نسبة غير المفصّل حسب الشهر','Instapay share by month':'نسبة إنستاباي حسب الشهر','Guests by month ':'الضيوف حسب الشهر','Average check by month ':'متوسط الفاتورة حسب الشهر',
+  'Daily sales this year and last year':'المبيعات اليومية هذه السنة والسنة الماضية','Daily guests this year and last year':'الضيوف يوميًا هذه السنة والسنة الماضية',
+  'Daily sales difference':'فرق المبيعات اليومية','Daily guests difference':'فرق الضيوف اليومي','Daily sales in both periods':'المبيعات اليومية في الفترتين','Daily guests in both periods':'الضيوف يوميًا في الفترتين',
+  'Sales by month and year':'المبيعات حسب الشهر والسنة','Running sales against the target line':'المبيعات التراكمية مقابل خط الهدف','Day ':'يوم'};
+  const tk=(s,compact)=>s.replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g,m=>MNA[m])
+    .replace(/\b(Sat|Sun|Mon|Tue|Wed|Thu|Fri)\b/g,m=>WKA[m])
+    .replace(/(\d)M\b/g,compact?'$&':'$1 مليون').replace(/(\d)k\b/g,compact?'$&':'$1 ألف').replace(/\bEGP\b/g,'جنيه').replace(/\bso far\b/g,'حتى الآن')
+    .replace(/\bPeriod A\b/g,'الفترة أ').replace(/\bPeriod B\b/g,'الفترة ب').replace(/\bpts\b/g,'نقطة').replace(/\bpoints\b/g,'نقطة').replace(/\bguests\b/g,'ضيف').replace(/\bdays\b/g,'يوم').replace(/\bday\b/g,'يوم');
+  const N='([+−-]?[\\d,.]+)', up=w=>/^(rose|up|added|above|Ahead|On track|higher|above)$/i.test(w);
+  const rs=(a,b)=>w=>up(w)?a:b;
+  const nm={'Visa':'فيزا','Cash':'كاش','Instapay':'إنستاباي'};
+  // [pattern, replacement or function, stop?]  Patterns see the English text; the result goes through tk() for months, weekdays, EGP, M and k.
+  const R=[
+   // narrative
+   [new RegExp('^<b>(.+?)</b> sales (rose|fell) <b>'+N+'%</b> \\((.+?)\\) compared with (.+)\\.$'),(m,a,w,p,d,b)=>`مبيعات <b>${a}</b> ${rs('ارتفعت','انخفضت')(w)} بنسبة <b>${p}%</b> (${d}) مقارنة ب${b}.`,1],
+   [new RegExp('^Guests (rose|fell) '+N+'%, which (added|cost) about '+N+' EGP\\. Average check (rose|fell) '+N+'% \\('+N+' to '+N+' EGP\\), which (added|cost) about '+N+' EGP\\. The bigger driver was <b>(guest numbers|average check)</b>\\.$'),
+     (m,w1,p1,a1,e1,w2,p2,c0,c1,a2,e2,dr)=>`الضيوف ${rs('ارتفعوا','انخفضوا')(w1)} بنسبة ${p1}%، و${a1==='added'?'هذا زاد':'هذا نقّص'} المبيعات بحوالي ${e1} جنيه. متوسط الفاتورة ${rs('ارتفع','انخفض')(w2)} بنسبة ${p2}% (من ${c0} إلى ${c1} جنيه)، و${a2==='added'?'هذا زاد':'هذا نقّص'} حوالي ${e2} جنيه. العامل الأكبر كان <b>${dr==='guest numbers'?'عدد الضيوف':'متوسط الفاتورة'}</b>.`,1],
+   [new RegExp('(Visa|Cash|Instapay) (rose|fell) '+N+'% \\(([^)]+)\\)','g'),(m,n,w,p,d)=>`${nm[n]} ${rs('ارتفع','انخفض')(w)} ${p}% (${d})`,0],
+   [/ Sales not itemised went (up|down) from ([\d,]+) to ([\d,]+) EGP\./,(m,w,a,b)=>` المبيعات غير المفصّلة ${w==='up'?'زادت':'نقصت'} من ${a} إلى ${b} جنيه.`,0],
+   // overview
+   [new RegExp('^Sales (up|down) '+N+'%$'),(m,w,p)=>`المبيعات ${w==='up'?'ارتفعت':'انخفضت'} ${p}%`,1],
+   [/^([\d.]+M|[\d.k]+) vs ([\d.]+M|[\d.k]+) EGP last month$/,'$1 مقابل $2 جنيه في الشهر الماضي',1],
+   [/^([\d.]+M|[\d.k]+) EGP after (\d+) days\. See Growth bridge for a fair comparison$/,'$1 جنيه بعد $2 يوم. شوف «جسر النمو» لمقارنة عادلة',1],
+   [/^([\d.]+)% of sales not itemised$/,'$1% من المبيعات غير مفصّلة',1],
+   [/^([\d,]+) EGP is not in Visa, Cash or Instapay$/,'$1 جنيه ليست ضمن الفيزا أو الكاش أو إنستاباي',1],
+   [/^Weakest day: (.+)$/,'أضعف يوم: $1',1],
+   [/^([\d,]+) EGP, (\d+) guests$/,'$1 جنيه، $2 ضيف',1],
+   [/^(.+), (\d+) guests$/,'$1، $2 ضيف',1],
+   [/^(\d+) guests$/,'$1 ضيف',1],
+   [/^(\d+) percent of the target$/,'$1 بالمئة من الهدف',1],
+   [/^Growth bridge from (.+) to (.+) EGP$/,'جسر النمو من $1 إلى $2 جنيه',1],
+   [/^Across all your data, up to (.+)$/,'من كل بياناتك، حتى $1',1],
+   [/^Real data through (.+)$/,'بيانات حقيقية حتى $1',1],
+   [/^(\d{4}) so far(<b id="foot">.*<\/b>)$/,'$1 حتى الآن$2',1],
+   [/^(\d{4}) so far$/,'$1 حتى الآن',1],
+   [/^Latest day: (.+)$/,'آخر يوم: $1',1],
+   [/^(.+), worked out from your data$/,'$1، محسوبة من بياناتك',1],
+   [/^Vs (.+)$/,'مقارنة ب$1',1],
+   [new RegExp('^Sales '+N+'%$'),'المبيعات $1%',1],
+   [/^Year to date ([+−][\d.]+%)$/,'منذ بداية السنة $1',1],
+   [/^(\d{4}) so far$/,'$1 حتى الآن',1],
+   [/^Mostly guests: guests ([^,]+), average check (.+)\.$/,'غالبًا بسبب الضيوف: الضيوف $1، ومتوسط الفاتورة $2.',1],
+   [/^Mostly average check: guests ([^,]+), average check (.+)\.$/,'غالبًا بسبب متوسط الفاتورة: الضيوف $1، ومتوسط الفاتورة $2.',1],
+   [/^(.+) vs (.+) EGP, Jan to (\w+)\.$/,'$1 مقابل $2 جنيه، من يناير إلى $3.',1],
+   [/^(\d+) months in a row (above|below) last year$/,(m,n,w)=>`${n} أشهر متتالية ${w==='above'?'أعلى':'أقل'} من السنة الماضية`,1],
+   [/^Sales, same month compared, up to (.+)$/,'المبيعات، نفس الشهر مقارنًا، حتى $1',1],
+   [/^#(\d+) of (\d+) months$/,'رقم $1 من $2 شهرًا',1],
+   [/^(.+) sales compared with every month since (.+)\.$/,'مبيعات $1 مقارنة بكل شهر منذ $2.',1],
+   [/^(\w+) is the strongest day$/,'$1 هو أقوى يوم',1],
+   [/^Average ([\d,]+) EGP, against ([\d,]+) on (\w+)\.$/,'المتوسط $1 جنيه، مقابل $2 يوم $3.',1],
+   [/^Cash is ([\d.]+)% of sales$/,'الكاش $1% من المبيعات',1],
+   [/^([+−][\d.]+) points vs (.+)\.$/,'$1 نقطة مقارنة ب$2.',1],
+   // top insights
+   [/^(\d{4}) is heading for about (.+) EGP$/,'$1 تتجه لإنهاء السنة عند حوالي $2 جنيه',1],
+   [/^(.+) so far \(Jan to (\w+)\)\. If (\w+) to Dec grow like the year so far \(([^)]+) on (\d{4})\), the year ends near (.+), against (.+) in (\d{4})\.$/,
+     '$1 حتى الآن (من يناير إلى $2). لو نمت الشهور من $3 إلى ديسمبر مثل السنة حتى الآن ($4 مقارنة ب$5)، ستنتهي السنة قرب $6، مقابل $7 في $8.',1],
+   [/^Sales grow on bigger checks while guests fall$/,'المبيعات تنمو بفواتير أكبر بينما الضيوف يقلّون',1],
+   [/^More guests and bigger checks$/,'ضيوف أكثر وفواتير أكبر',1],
+   [/^More guests, but smaller checks$/,'ضيوف أكثر لكن بفواتير أصغر',1],
+   [/^Fewer guests and smaller checks$/,'ضيوف أقل وفواتير أصغر',1],
+   [/^(\d{4}) so far against the same months of (\d{4}): guests ([^,]+), average check (\S+) \(([\d,]+) to ([\d,]+) EGP\)\.$/,'$1 حتى الآن مقابل نفس الشهور في $2: الضيوف $3، متوسط الفاتورة $4 (من $5 إلى $6 جنيه).',1],
+   [/^Fri and Sat bring (\d+)% of sales$/,'الجمعة والسبت يحققان $1% من المبيعات',1],
+   [/^2 days out of 7, over the last (\d+) days\.$/,'يومان من كل 7، خلال آخر $1 يوم.',1],
+   [/^(\w+) is usually (a strong|a weak|an average) month$/,(m,mo,k)=>`${mo} عادةً شهر ${k==='a strong'?'قوي':k==='a weak'?'ضعيف':'متوسط'}`,1],
+   [/^Sales per day in (\w+) are (\d+)% of an average month of the same year \((\d+) years? of data\)\.$/,'المبيعات في اليوم خلال $1 تساوي $2% من الشهر المتوسط لنفس السنة (بيانات $3 سنة).',1],
+   [/^Ramadan (\d{4}) cut daily sales by (\d+)%$/,'رمضان $1 خفّض المبيعات اليومية بنسبة $2%',1],
+   [/^([\d,]+) EGP a day against ([\d,]+) in the 30 days before\. Guests ([+−][\d.]+%)\.$/,'$1 جنيه في اليوم مقابل $2 في الـ30 يومًا السابقة. الضيوف $3.',1],
+   [/^(\d+) days? where payments don't add up$/,'$1 يوم مجموع المدفوعات فيها لا يساوي الإجمالي',1],
+   [/^Largest: (.+?) (\d{4}), Visa \+ Cash \+ Instapay is ([\d,]+) EGP (above|below) the total\. The list is on the Payments page\.$/,(m,d,y,n,w)=>`الأكبر: ${d} ${y}، مجموع الفيزا + الكاش + إنستاباي ${w==='above'?'أعلى':'أقل'} من الإجمالي بمقدار ${n} جنيه. القائمة في صفحة المدفوعات.`,1],
+   // alerts
+   [/^(.+) sales were (\d+%) (below|above) a usual (\w+)$/,(m,d,p,w,wd)=>`مبيعات ${d} كانت ${p} ${w==='below'?'أقل':'أعلى'} من ${wd} المعتاد`,1],
+   [/^([\d,]+) EGP, against an average of ([\d,]+) over the last (\d+) (\w+)s\.$/,'$1 جنيه، مقابل متوسط $2 خلال آخر $3 $4.',1],
+   [/^(.+) had (\d+%) fewer guests than a usual (\w+)$/,'ضيوف $1 كانوا أقل بنسبة $2 من $3 المعتاد',1],
+   [/^([\d,]+) guests, against an average of ([\d,]+)\.$/,'$1 ضيف، مقابل متوسط $2.',1],
+   [/^Average check on (.+) was (\d+%) lower than usual$/,'متوسط الفاتورة في $1 كان أقل بنسبة $2 من المعتاد',1],
+   [/^([\d,]+) EGP, against an average of ([\d,]+)\.$/,'$1 جنيه، مقابل متوسط $2.',1],
+   [/^Last 7 days sales are (down|up) (\d+%)$/,(m,w,p)=>`مبيعات آخر 7 أيام ${w==='down'?'انخفضت':'ارتفعت'} ${p}`,1],
+   [/^(.+) against (.+) EGP in the 7 days before\.$/,'$1 مقابل $2 جنيه في الـ7 أيام السابقة.',1],
+   [/^Last 7 days guests are down (\d+%)$/,'ضيوف آخر 7 أيام انخفضوا $1',1],
+   [/^([\d,]+) against ([\d,]+) in the 7 days before\.$/,'$1 مقابل $2 في الـ7 أيام السابقة.',1],
+   [/^Cash share is up to ([\d.]+)%$/,'نسبة الكاش ارتفعت إلى $1%',1],
+   [/^([\d.]+) points above the average of the 3 months before \(([\d.]+)%\)\.$/,'أعلى ب$1 نقطة من متوسط الـ3 شهور السابقة ($2%).',1],
+   [/^(.+) and the last 7 days are in the normal range\.$/,'$1 وآخر 7 أيام ضمن النطاق الطبيعي.',1],
+   // outlook / targets
+   [/^(.+), finished$/,'$1، انتهى',1],
+   [/^(.+), day (\d+) of (\d+)$/,'$1، اليوم $2 من $3',1],
+   [/^Sales ([\d,]+) EGP against a target of ([\d,]+) EGP: <b>(\d+)%<\/b>, (target reached|target missed by ([\d,]+) EGP)\.$/,(m,a,t,p,r,x)=>`المبيعات ${a} جنيه مقابل هدف ${t} جنيه: <b>${p}%</b>، ${x?'لم يتحقق الهدف بفارق '+x+' جنيه':'تحقق الهدف'}.`,1],
+   [/^Sales so far$/,'المبيعات حتى الآن',1],
+   [/^about ([\d,]+) EGP a day$/,'حوالي $1 جنيه في اليوم',1],
+   [/^Forecast for the month$/,'توقع الشهر',1],
+   [/^if the last 8 weeks repeat$/,'لو تكرر آخر 8 أسابيع',1],
+   [/^([+−][\d.]+)% vs same month last year$/,'$1% مقارنة بنفس الشهر في السنة الماضية',1],
+   [/^Progress to the ([\d,]+) target$/,'التقدم نحو هدف $1',1],
+   [/^(On track|Behind): you need ([\d,]+) EGP a day for the last (\d+) days \(now ([\d,]+)\)\.$/,(m,w,n,d,c)=>`${w==='Behind'?'متأخر':'على المسار'}: تحتاج ${n} جنيه في اليوم لآخر ${d} يوم (الآن ${c}).`,1],
+   [/^Add a target for (.+) in the Targets tab of the sheet to see progress\.$/,'أضف هدفًا لشهر $1 في تبويب Targets بالشيت لتظهر نسبة التقدم.',1],
+   [/^No target for (\w+ \d{4}) yet\. In the Targets tab of the sheet add a row: (\d+), (\d+), the amount\.$/,'لا يوجد هدف لشهر $1 بعد. في تبويب Targets بالشيت أضف صفًا: $2، $3، المبلغ.',1],
+   [/^No target for (\d{4}) yet\. In the Targets tab add a row: (\d+), 0, the amount for the whole year\.$/,'لا يوجد هدف لسنة $1 بعد. في تبويب Targets أضف صفًا: $2، 0، مبلغ السنة كلها.',1],
+   [/^(\d{4}), January to (\w+)$/,'$1، من يناير إلى $2',1],
+   [/^(\d+) days of (.+) against the same weekdays last year \((.+) to (.+)\)$/,'$1 يوم من $2 مقابل نفس أيام الأسبوع في السنة الماضية (من $3 إلى $4)',1],
+   [/^From guests$/,'من الضيوف',1],[/^From average check$/,'من متوسط الفاتورة',1],
+   [/^([\d,]+) → ([\d,]+) guests, at last year's check$/,'$1 ← $2 ضيف، بمتوسط فاتورة السنة الماضية',1],
+   [/^([\d,]+) → ([\d,]+) EGP per guest$/,'$1 ← $2 جنيه لكل ضيف',1],
+   [/^([\d,]+) → ([\d,]+) EGP$/,'$1 ← $2 جنيه',1],
+   [/^([\d,]+) → ([\d,]+)$/,'$1 ← $2',1],
+   [/^Last year$/,'السنة الماضية',1],
+   [/^([+−][\d.]+)% in total\. (Mostly more or fewer guests|Mostly a different average check)\.$/,(m,p,k)=>`${p}% إجمالًا. ${k==='Mostly a different average check'?'غالبًا بسبب اختلاف متوسط الفاتورة':'غالبًا بسبب زيادة أو نقص الضيوف'}.`,1],
+   [/^(.+), (\d+)% or more away from the usual same weekday$/,'$1، بعيد بنسبة $2% أو أكثر عن المعتاد لنفس اليوم',1],
+   [/^(.+) (\d+)% or more away from the usual same weekday$/,'$1 بعيد بنسبة $2% أو أكثر عن المعتاد لنفس اليوم',1],
+   [/^([\d,]+) EGP, usual ([\d,]+)$/,'$1 جنيه، المعتاد $2',1],
+   [/^(.+), 30% or more away from the usual same weekday$/,'$1، بعيد بنسبة 30% أو أكثر عن المعتاد لنفس اليوم',1],
+   [/^(.+), EGP( · .+)?$/,(m,a,s)=>`${a}، بالجنيه${s?s.replace(' · ',' · ').replace(/(Ramadan)/,'رمضان').replace(/Eid al-Fitr/,'عيد الفطر').replace(/Eid al-Adha/,'عيد الأضحى').replace(/\(approximate, shaded\)/,'(تقريبي، مظلل)').replace(/days? (\d+) to (\d+)/,'الأيام من $1 إلى $2').replace(/day (\d+)/,'يوم $1'):''}`,1],
+   [/^(.+), darker means higher sales$/,'$1، الأغمق يعني مبيعات أعلى',1],
+   [/^(.+): running total, the target line, and the forecast to the end of the month$/,'$1: الإجمالي التراكمي وخط الهدف والتوقع حتى آخر الشهر',1],
+   [/^(Ahead|Behind) the line by ([\d,]+) EGP after (\d+) days\.( At the usual pace the month ends near ([\d,]+) EGP against ([\d,]+)\.)?$/,(m,w,g,d,x,e,t)=>`${w==='Ahead'?'متقدم':'متأخر'} عن الخط بمقدار ${g} جنيه بعد ${d} يوم.${x?` بالوتيرة المعتادة سينتهي الشهر قرب ${e} جنيه مقابل ${t}.`:''}`,1],
+   [/^(.+) breakdown$/,'تفصيل $1',1],
+   [/^Total ([\d,]+) EGP$/,'الإجمالي $1 جنيه',1],
+   [/^Bars start at (.+) EGP, not zero, so the changes are visible\.$/,'الأعمدة تبدأ من $1 جنيه وليس من الصفر ليظهر التغيير.',1],
+   [/^2024 to now$/,'من 2024 حتى الآن',1],
+   // sales, compare, periods, patterns, payments
+   [/^Average per day for each weekday, so months with different weekday counts compare fairly\.$/,'المتوسط في اليوم لكل يوم أسبوع، لتكون مقارنة الشهور عادلة مهما اختلف عدد الأيام.',1],
+   [/^Matched by weekday: the 1st Friday against the 1st Friday, and so on\.$/,'المطابقة حسب اليوم: أول جمعة مقابل أول جمعة وهكذا.',1],
+   [/^Matched by date: the 16th against the 16th, so weekdays can differ\.$/,'المطابقة حسب التاريخ: يوم 16 مقابل يوم 16، فقد تختلف أيام الأسبوع.',1],
+   [/^(.+) minus (.+), EGP\. Green is up, red is down\.$/,'$1 ناقص $2، بالجنيه. الأخضر ارتفاع والأحمر انخفاض.',1],
+   [/^(.+) minus (.+)\. Green is up, red is down\.$/,'$1 ناقص $2. الأخضر ارتفاع والأحمر انخفاض.',1],
+   [/^(.+) compared with (.+)\. Green is better, red is worse\. Not itemised going up counts as worse\. Instapay is only recorded from (.+)\.$/,'$1 مقارنة ب$2. الأخضر أفضل والأحمر أسوأ. زيادة غير المفصّل تُعد أسوأ. إنستاباي مسجل فقط من $3.',1],
+   [/^Sales, EGP\. (\w+) is highlighted\.$/,'المبيعات، بالجنيه. $1 مظلل.',1],
+   [/^(.+), (.+)\. (\w+) is highlighted\.$/,'$1، $2. $3 مظلل.',1],
+   [/^(.+) across the year$/,(m,x)=>(D[x]||x)+' على مدار السنة',1],
+   [/^(\d{4}) vs (\d{4})$/,'$1 مقابل $2',1],
+   [/^Period A is the base and Period B is compared against it\. Ramadan dates are approximate and can be off by a day\.$/,'الفترة أ هي الأساس والفترة ب تُقارن بها. تواريخ رمضان تقريبية وقد تختلف بيوم.',1],
+   [/^A: (.+) to (.+) \((\d+) days\)\. B: (.+) to (.+) \((\d+) days\)\.$/,'أ: من $1 إلى $2 ($3 يوم). ب: من $4 إلى $5 ($6 يوم).',1],
+   [/^A: (.+) to (.+)$/,'أ: من $1 إلى $2',1],[/^B: (.+) to (.+)$/,'ب: من $1 إلى $2',1],
+   [/^Pick dates between (.+) and (.+), with each start before its end\.$/,'اختر تواريخ بين $1 و$2، وبداية كل فترة قبل نهايتها.',1],
+   [/^Period A has (\d+) days and Period B has (\d+), so compare the per-day rows, not the totals\.$/,'الفترة أ فيها $1 يوم والفترة ب فيها $2، فقارن صفوف المتوسط اليومي وليس الإجماليات.',1],
+   [/^(.+) has data in only one year\.$/,'$1 له بيانات في سنة واحدة فقط.',1],
+   [/^All time, sales in EGP$/,'كل الفترة، المبيعات بالجنيه',1],[/^All time, days with sales and guests$/,'كل الفترة، الأيام التي فيها مبيعات وضيوف',1],
+   [/^Average per day\. The last column is the most recent (\d+) months\.$/,'المتوسط في اليوم. العمود الأخير لآخر $1 شهرًا.',1],
+   [/^Sales per day by calendar month\. (\d+) is an average month of the same year\.$/,'المبيعات في اليوم حسب الشهر. الرقم $1 يمثل الشهر المتوسط في نفس السنة.',1],
+   [/^(\d+) · (\d+) yr$/,'$1 · $2 سنة',1],
+   [/^Average per day during the fast against the (\d+) days before\. Dates are approximate\.$/,'المتوسط اليومي خلال الصيام مقابل ال$1 يومًا السابقة. التواريخ تقريبية.',1],
+   [/^Days where Visa \+ Cash \+ Instapay is more than ([\d,]+) EGP away from the total$/,'الأيام التي يبعد فيها مجموع الفيزا + الكاش + إنستاباي أكثر من $1 جنيه عن الإجمالي',1],
+   [/^A minus means the payments are more than the total\. Round differences like (.+) or (.+) are often a typing slip in the daily message\.$/,'الإشارة السالبة تعني أن المدفوعات أكثر من الإجمالي. الفروق المستديرة مثل $1 أو $2 غالبًا خطأ كتابة في رسالة اليوم.',1],
+   [/^Instapay as % of sales, from (.+)$/,'إنستاباي كنسبة من المبيعات، من $1',1],
+   [/^Instapay is recorded from (.+?)\.? Before that it sits inside Not itemised\.$/,'إنستاباي مسجل من $1. قبل ذلك كان ضمن غير المفصّل.',1],
+   [/^Last (\d+) days of the month$/,'آخر $1 أيام من الشهر',1],
+   [/^Best (\d+) days$/,'أفضل $1 أيام',1],[/^Top (\d+) days$/,'أفضل $1 أيام',1],[/^Weakest (\d+) days$/,'أضعف $1 أيام',1],
+   // dialog / messages
+   [/^Visa \+ Cash \+ Instapay = ([\d,]+), which is not the total\. You can still save\.$/,'الفيزا + الكاش + إنستاباي = $1، وهذا لا يساوي الإجمالي. يمكنك الحفظ مع ذلك.',1],
+   [/^Fix the boxes marked in red: (.+)\.$/,(m,x)=>'أصلح الخانات المعلّمة بالأحمر: '+x.split('. ').map(e=>D[e]||e).join('. ')+'.',1],
+   [/^No date or numbers found\. Use lines like "Total\. 368,581\.73" and a date like 31\/10\/2026\.$/,'لم أجد تاريخًا أو أرقامًا. استخدم أسطرًا مثل "Total. 368,581.73" وتاريخًا مثل 31/10/2026.',1],
+   [/^Filled: (.+?)\.( Not in the message \(left empty\): (.+?)\.)?( Not understood: .+?\.)? Check the numbers, then Save\.$/,(m,f,x,miss,nu)=>{const t=s=>s.split(', ').map(e=>D[e]||e).join('، ');return `تمت التعبئة: ${t(f)}.${miss?' غير موجود في الرسالة (ترك فارغًا): '+t(miss)+'.':''}${nu?' لم أفهم: '+nu.replace(/^ Not understood: /,'').replace(/\.$/,'')+'.':''} راجع الأرقام ثم اضغط حفظ.`},1],
+   [/^Not saved: (.+)\.$/,'لم يتم الحفظ: $1.',1],
+   [/^(Saved|Replaced)\. Reloading the dashboard…$/,(m,w)=>`${w==='Saved'?'تم الحفظ':'تم الاستبدال'}. جاري إعادة تحميل الداشبورد…`,1],
+   [/^The sheet has no sales rows yet \((.*)\)\.$/,'الشيت لا يحتوي على مبيعات بعد ($1).',1],
+   [/^Dates start from (.+)$/,'التواريخ تبدأ من $1',1],
+   [/^(Sales|Guests) (\w{3} \d{4})$/,(m,k,d)=>(k==='Sales'?'المبيعات ':'الضيوف ')+d,1],
+   [/^(Sales|Guests|Average check) ([\d,]+)( EGP)?$/,(m,k,n,e)=>(D[k])+' '+n+(e?' جنيه':''),1],
+   [/^Eatery, (.+)$/,'Eatery، $1',1],
+   [/^(.+): ([\d,]+) EGP after (\d+) days, forecast ([\d,]+) EGP(, target ([\d,]+) EGP)?$/,(m,l,a,d,f,x,t)=>`${l}: ${a} جنيه بعد ${d} يوم، التوقع ${f} جنيه${t?'، الهدف '+t+' جنيه':''}`,1],
+   [/^(.+) against (.+)$/,'$1 مقابل $2',1],
+   [/^(.+) compared with (.+)$/,'$1 مقارنة ب$2',1],
+   [/^(.+) vs (.+)$/,'$1 مقابل $2',1]
+  ];
+  // keep signs and percent marks next to their numbers inside right-to-left text
+  const iso=x=>x.split(/(<[^>]*>)/).map(p=>p[0]==='<'?p:p.replace(/[+−]?\d+(?:[.,]\d+)*%?/g,'\u2066$&\u2069')).join('');
+  const trText=(s,compact)=>{
+    const t=s.trim(); if(!t||/[\u0600-\u06FF]/.test(t)) return s;
+    const lead=s.match(/^\s*/)[0], tail=s.match(/\s*$/)[0];
+    let out=compact&&t==='Check'?'الفاتورة':D[t];
+    if(out===undefined){
+      out=t;
+      for(const [re,rep,stop] of R){
+        if(!re.test(out)) continue;
+        re.lastIndex=0;
+        out=out.replace(re,rep);
+        if(stop) break;
+      }
+      out=tk(out,compact);
+    } else out=tk(out,compact);
+    if(/[\u0600-\u06FF]/.test(out)) out=iso(out);
+    return lead+out+tail;
+  };
+  function trNode(n){
+    if(n.nodeType===3){ const p=n.parentNode, v=trText(n.data,!!(p&&p.closest&&p.closest('svg,.cd,.col'))); if(v!==n.data) n.data=v; return; }
+    if(n.nodeType!==1||n.tagName==='SCRIPT'||n.tagName==='STYLE') return;
+    for(const a of ['placeholder','aria-label','title']) if(n.hasAttribute(a)&&n.tagName!=='TEXTAREA'){const v=n.getAttribute(a),x=trText(v); if(x!==v) n.setAttribute(a,x);}
+    if(n.tagName==='TEXTAREA') return;
+    const kids=[...n.childNodes], hasB=kids.some(c=>c.nodeType===1&&c.tagName==='B'&&!c.children.length), hasT=kids.some(c=>c.nodeType===3&&c.data.trim());
+    if(hasB&&hasT&&kids.every(c=>c.nodeType===3||(c.nodeType===1&&['B','SMALL','I'].includes(c.tagName)&&!c.children.length))){
+      const h=n.innerHTML.trim(), x=trText(h); if(x!==h&&x!==n.innerHTML){ n.innerHTML=x; return; }
+    }
+    kids.forEach(trNode);
+  }
+  const line=l=>{const m=l.match(/^(- |\[[!?+]\] )?(.*)$/), pre=m[1]?m[1].trim()+' ':''; if(!m[2]) return l;
+    return (pre.startsWith('[')?pre:pre)+m[2].split(/\.\s+(?=\S)/).map(p=>{const e=p.endsWith('.'); const q=trText(e?p.slice(0,-1):p).replace(/[\u2066\u2069]/g,''); return q+(e?'.':'')}).join('. ');};
+  const api={lang,line,
+    tr:s=>lang==='ar'?trText(s):s,
+    start(){
+      document.documentElement.lang=lang; document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+      const sw=document.getElementById('lang');
+      if(sw){ sw.textContent=lang==='ar'?'EN':'AR'; sw.setAttribute('aria-label',lang==='ar'?'Switch to English':'التبديل إلى العربية');
+        sw.onclick=()=>{try{localStorage.setItem('eatery_lang',lang==='ar'?'en':'ar')}catch(e){} location.reload()}; }
+      if(lang!=='ar') return;
+      document.title='مبيعات Eatery';
+      let busy=false;
+      const mo=new MutationObserver(ms=>{ if(busy) return; busy=true;
+        try{ for(const m of ms){ if(m.type==='characterData') trNode(m.target); else if(m.type==='childList') m.addedNodes.forEach(trNode); else if(m.type==='attributes') trNode(m.target); } }
+        finally{ busy=false; mo.takeRecords(); } });
+      trNode(document.body);
+      mo.observe(document.body,{childList:true,characterData:true,subtree:true});
+    }};
+  return api;
+})();
+/*/I18N*/
+I18N.start();
 function boot(DATA){
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const f = n => Math.round(n).toLocaleString('en-US');
@@ -804,7 +1081,7 @@ view.addEventListener('click',e=>{const b=e.target.closest('[data-metric]');if(b
 monthSel.addEventListener('change',()=>{sel=+monthSel.value;{const r=months[sel];cmp.m=r.m;cmp.b=r.y;cmp.a=r.y-1}go(current,false,true)});
 document.getElementById('print').addEventListener('click',()=>print());
 document.getElementById('copy').addEventListener('click',async e=>{
-  const b=e.currentTarget, t=summary(months,days,sel,outlook(months,days,targets),alerts(months,days));
+  const b=e.currentTarget, t0=summary(months,days,sel,outlook(months,days,targets),alerts(months,days)), t=I18N.lang==='ar'?t0.split('\n').map(I18N.line).join('\n'):t0;
   try{ await navigator.clipboard.writeText(t); b.textContent='Copied'; }catch(x){ prompt('Copy this text',t); }
   setTimeout(()=>b.textContent='Copy summary',1600);
 });
