@@ -467,6 +467,9 @@ const I18N=(()=>{
    [/^Last (\d+) days of the month$/,'آخر $1 أيام من الشهر',1],
    [/^Best (\d+) days$/,'أفضل $1 أيام',1],[/^Top (\d+) days$/,'أفضل $1 أيام',1],[/^Weakest (\d+) days$/,'أضعف $1 أيام',1],
    // dialog / messages
+   [/^(\d+) days? (?:is|are) missing between the last saved day and this one\.$/,'فيه $1 يوم ناقص بين آخر يوم محفوظ واليوم ده.',1],
+   [/^Sales are far from the usual ([\d,]+) for this weekday\. Check the total, unless it was a holiday\.$/,'المبيعات بعيدة عن المعتاد ($1) لنفس يوم الأسبوع. راجع الإجمالي إلا لو كان يوم إجازة.',1],
+   [/^Average check ([\d,]+) is far from the usual ([\d,]+)\. Check the guests number\.$/,'متوسط الفاتورة $1 بعيد عن المعتاد ($2). راجع عدد الضيوف.',1],
    [/^Visa \+ Cash \+ Instapay = ([\d,]+), which is not the total\. You can still save\.$/,'الفيزا + الكاش + إنستاباي = $1، وهذا لا يساوي الإجمالي. يمكنك الحفظ مع ذلك.',1],
    [/^Fix the boxes marked in red: (.+)\.$/,(m,x)=>'أصلح الخانات المعلّمة بالأحمر: '+x.split('. ').map(e=>D[e]||e).join('. ')+'.',1],
    [/^No date or numbers found\. Use lines like "Total\. 368,581\.73" and a date like 31\/10\/2026\.$/,'لم أجد تاريخًا أو أرقامًا. استخدم أسطرًا مثل "Total. 368,581.73" وتاريخًا مثل 31/10/2026.',1],
@@ -1335,6 +1338,20 @@ function validateEntry(inp,today){
     ?`Visa + Cash + Instapay = ${Math.round(sum).toLocaleString('en-US')}, which is not the total. You can still save.`:'';
   return {rec,errors,warn};
 }
+// Notes against the saved days: a gap before this day, or sales / average check far from the usual same weekday. They never block saving.
+function entryNotes(rec,days){
+  const notes=[]; if(!days||!days.length||!/^\d{4}-\d{2}-\d{2}$/.test(rec.date||'')) return notes;
+  const t=x=>Date.UTC(x[0],x[1]-1,x[2]), key=x=>x[0]*10000+x[1]*100+x[2], [y,m,d]=rec.date.split('-').map(Number), me=Date.UTC(y,m-1,d);
+  const last=days[days.length-1], gap=Math.round((me-t(last))/864e5)-1;
+  if(gap>0) notes.push(`${gap} day${gap>1?'s are':' is'} missing between the last saved day and this one.`);
+  const wd=new Date(me).getUTCDay(), same=days.filter(x=>key(x)<y*10000+m*100+d&&new Date(t(x)).getUTCDay()===wd&&x[4]>0&&x[5]>0).slice(-8);
+  if(same.length>=4&&rec.total>0&&rec.guests>0){
+    const med=a=>{const v=[...a].sort((p,q)=>p-q),n=v.length;return n%2?v[(n-1)/2]:(v[n/2-1]+v[n/2])/2}, ut=med(same.map(x=>x[4])), uc=med(same.map(x=>x[4]/x[5])), c=rec.total/rec.guests;
+    if(rec.total>ut*2||rec.total<ut/2) notes.push(`Sales are far from the usual ${Math.round(ut).toLocaleString('en-US')} for this weekday. Check the total, unless it was a holiday.`);
+    if(c>uc*1.8||c<uc/1.8) notes.push(`Average check ${Math.round(c).toLocaleString('en-US')} is far from the usual ${Math.round(uc).toLocaleString('en-US')}. Check the guests number.`);
+  }
+  return notes;
+}
 /*/ENTRY*/
 /*CONV*/
 // A date may arrive as 'yyyy-MM-dd' or as an ISO timestamp of local midnight (e.g. 08:00Z = midnight in a zone west of UTC, 22:00Z = midnight east of it).
@@ -1389,7 +1406,7 @@ function toData(j){
     const reset=()=>{confirmReplace=false; F('eold').hidden=true; F('esave').textContent='Save day'};
     const showErr=errs=>fields.forEach(k=>{const i=el(k); i.setAttribute('aria-invalid',errs[k]?'true':'false'); i.title=errs[k]||''});
     const read=()=>Object.fromEntries(fields.map(k=>[k,el(k).value]));
-    const check=()=>{const v=validateEntry(read(),cairoToday()); F('ewarn').textContent=v.warn; return v};
+    const check=()=>{const v=validateEntry(read(),cairoToday()); const n=Object.keys(v.errors).length?[]:entryNotes(v.rec,d.days); const w=F('ewarn'); w.textContent=''; [v.warn,...n].filter(Boolean).forEach(t=>{const q=document.createElement('div'); q.textContent=t; w.appendChild(q)}); return v};
     add.hidden=false;
     add.addEventListener('click',()=>{
       const L=d.days[d.days.length-1], next=new Date(Date.UTC(L[0],L[1]-1,L[2]+1)).toISOString().slice(0,10), today=cairoToday();

@@ -82,3 +82,6 @@ New "Data quality" card on top: missing days between the first and last day, day
 ## Share and export (bottom of Overview)
 - "Copy weekly summary": last 7 days against the 7 before (sales, guests, average check, best and lowest day, month so far against target), as plain text for WhatsApp. Arabic when the page is in Arabic.
 - "Download Excel file": every daily row as `eatery-daily-sales.csv` (date, weekday, sales, guests, average check, Visa, Cash, Instapay), with a byte-order mark so Excel opens it cleanly. Test: `tests/export.test.js`. Backup branch: `backup-before-export`.
+
+## Checks while adding a day
+Besides the existing checks (date, limits, Visa + Cash + Instapay against the total, replace-or-keep when the day exists), the "+ Add day" form now warns, without blocking, when days are missing between the last saved day and the new one, when sales are more than double or less than half the usual same weekday (median of the last 8), and when the average check is far from the usual. Test: `tests/entry.test.js`. Backup branch: `backup-before-entry-checks`.
