@@ -85,3 +85,6 @@ New "Data quality" card on top: missing days between the first and last day, day
 
 ## Checks while adding a day
 Besides the existing checks (date, limits, Visa + Cash + Instapay against the total, replace-or-keep when the day exists), the "+ Add day" form now warns, without blocking, when days are missing between the last saved day and the new one, when sales are more than double or less than half the usual same weekday (median of the last 8), and when the average check is far from the usual. Test: `tests/entry.test.js`. Backup branch: `backup-before-entry-checks`.
+
+## Instapay start date
+Instapay began on 22 April 2025 (first payment in the sheet). Before that date the Payments check flags any gap over 1,000 EGP between the total and Visa + Cash, because there was no other payment method. After it, the old rule stays. Constant: `INSTA_START` in the logic block. Backup branch: `backup-before-insta-start`.

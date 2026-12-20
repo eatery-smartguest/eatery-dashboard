@@ -41,10 +41,10 @@ const yr=[];for(let m=1;m<=12;m++)yr.push({y:2025,m,total:100,guests:10,visa:0,c
 for(let m=1;m<=10;m++)yr.push({y:2026,m,total:110,guests:10,visa:0,cash:0,insta:null,part:false});
 const yo=mk(yr).yearOutlook(yr); assert.strictEqual(Math.round(yo.est),1320); assert.strictEqual(Math.round(yo.growth),10);
 assert.strictEqual(mk(yr).yearOutlook(yr.slice(0,12)),null,'complete year has no outlook');
-// payment checks: only meaningful gaps, biggest first; 2024-style days without Instapay only when payments exceed the total
+// payment checks: only meaningful gaps (over 1,000), biggest first; before Instapay started (22 Apr 2025) any gap counts
 const pd=[{y:2026,m:1,d:1,wd:4,total:1000,guests:1,visa:600,cash:400,insta:0},{y:2026,m:1,d:2,wd:5,total:100000,guests:1,visa:50000,cash:10000,insta:0},
   {y:2026,m:1,d:3,wd:6,total:10000,guests:1,visa:60000,cash:0,insta:0},{y:2024,m:1,d:4,wd:4,total:9000,guests:1,visa:5000,cash:2000,insta:null}];
-assert.deepStrictEqual(L.payChecks(pd).map(x=>Math.round(x.gap)),[-50000,40000]);
+assert.deepStrictEqual(L.payChecks(pd).map(x=>Math.round(x.gap)),[-50000,40000,2000]);
 const yd=[];yr.forEach(r=>{const n=new Date(Date.UTC(r.y,r.m,0)).getUTCDate();yd.push(...run(r.y,r.m,1,n,()=>({total:r.total/n,guests:1,visa:null,cash:null,insta:null})))});
 const ti=mk(yr).topInsights(yr,yd); assert(ti.length>=3&&!/NaN|undefined/.test(JSON.stringify(ti)),JSON.stringify(ti));
 assert(/2026 is heading for about 1320 EGP/.test(ti[0][1]),ti[0][1]);

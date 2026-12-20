@@ -14,3 +14,10 @@ bad[3].cash=0;                       // payment gap
 Q=L.dataQuality(bad); assert.strictEqual(Q.missing.length,1); assert.strictEqual(Q.missing[0].n,2);
 assert.strictEqual(Q.zero.length,1); assert.strictEqual(Q.repeat.length,1); assert.strictEqual(Q.odd.length,1); assert(Q.pay>=1);
 console.log('QUALITY OK');
+// before the first Instapay day (22 Apr 2025) a positive gap with an empty Instapay cell is a real error; after it, only with a value recorded
+{const L2=new Function('MN','WK','wkIdx','f','pct','short','key','idxOf','lbl',block('INS')+block('LOGIC')+';return {payChecks}')(MN,WK,()=>0,String,()=>0,String,()=>0,{},()=>'');
+ const day=(y,m,d,insta)=>({y,m,d,wd:1,total:200000,guests:100,visa:100000,cash:50000,insta});
+ assert.strictEqual(L2.payChecks([day(2024,2,1,null)]).length,1,'2024 gap flagged');
+ assert.strictEqual(L2.payChecks([day(2025,6,1,null)]).length,0,'after start, empty Instapay still tolerated');
+ assert.strictEqual(L2.payChecks([day(2025,6,1,0)]).length,1,'after start, recorded 0 and a gap is flagged');
+ console.log('QUALITY insta-start OK');}

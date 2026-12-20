@@ -821,9 +821,10 @@ function yearOutlook(months){
   return {Y,last,actual,ratio,est,prevFull,growth:(est/prevFull-1)*100};
 }
 /* days whose Visa + Cash + Instapay is more than 1,000 EGP away from the total */
+const INSTA_START=20250422;   // first Instapay payment in the sheet; before it the method did not exist, so any gap is a real error
 function payChecks(days){
   return days.filter(x=>x.visa!=null&&x.cash!=null).map(x=>({...x,gap:x.total-x.visa-x.cash-(x.insta||0)}))
-    .filter(x=>Math.abs(x.gap)>1000&&(x.insta!=null||x.gap<0)).sort((a,b)=>Math.abs(b.gap)-Math.abs(a.gap));
+    .filter(x=>Math.abs(x.gap)>1000&&(x.insta!=null||x.gap<0||x.y*10000+x.m*100+x.d<INSTA_START)).sort((a,b)=>Math.abs(b.gap)-Math.abs(a.gap));
 }
 /* last 7 days against the 7 before, as plain lines for WhatsApp */
 function weeklySummary(days,months,targets){
