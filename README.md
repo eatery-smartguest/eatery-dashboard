@@ -88,3 +88,6 @@ Besides the existing checks (date, limits, Visa + Cash + Instapay against the to
 
 ## Instapay start date
 Instapay began on 22 April 2025 (first payment in the sheet). Before that date the Payments check flags any gap over 1,000 EGP between the total and Visa + Cash, because there was no other payment method. After it, the old rule stays. Constant: `INSTA_START` in the logic block. Backup branch: `backup-before-insta-start`.
+
+## Faster add-day
+Copy the day's message in WhatsApp, press "+ Add day": the form reads the clipboard (the browser may ask once to allow it) and, if it looks like a daily message (3 or more fields found), fills every box at once. Pasting into the message box also fills at once, so the Fill button is only needed for typed text. If the clipboard has something else or access is refused, the form opens normally. Backup branch: `backup-before-quick-paste`.

@@ -1414,10 +1414,15 @@ function toData(j){
       F('eform').reset(); reset(); showErr({}); F('efillmsg').textContent=''; F('emsgout').textContent=''; F('ewarn').textContent='';
       el('date').max=today; el('date').value=next<today?next:today;
       dlg.showModal(); F('emsg').focus();
+      // if the copied text is a daily message, take it straight from the clipboard (the browser may ask once for permission)
+      if(navigator.clipboard&&navigator.clipboard.readText) navigator.clipboard.readText().then(t=>{
+        if(!t||F('emsg').value||F('etotal').value) return;
+        if(parseDailyMessage(t).found.length>=3){ F('emsg').value=t; doFill() }
+      }).catch(()=>{});
     });
     F('ecancel').addEventListener('click',()=>dlg.close());
     F('eform').addEventListener('input',e=>{ if(e.target.id!=='emsg'){ reset(); check(); } });
-    F('efill').addEventListener('click',()=>{
+    const doFill=()=>{
       const {values,found,unknown}=parseDailyMessage(F('emsg').value);
       if(!found.length){F('efillmsg').textContent='No date or numbers found. Use lines like "Total. 368,581.73" and a date like 31/10/2026.';return}
       if(values.date) el('date').value=values.date;
@@ -1426,7 +1431,10 @@ function toData(j){
       F('efillmsg').textContent='Filled: '+found.map(k=>names[k]).join(', ')+'.'+(miss.length?' Not in the message (left empty): '+miss.map(k=>names[k]).join(', ')+'.':'')
         +(unknown.length?' Not understood: "'+unknown.join('", "')+'".':'')+' Check the numbers, then Save.';
       reset(); showErr({}); check();
-    });
+    };
+    F('efill').addEventListener('click',doFill);
+    // pasting a message fills the boxes at once; the Fill button stays for typed text
+    F('emsg').addEventListener('paste',()=>setTimeout(()=>{ if(parseDailyMessage(F('emsg').value).found.length>=3) doFill() },0));
     F('eform').addEventListener('submit',async e=>{
       e.preventDefault(); if(busy) return;
       const v=check(); showErr(v.errors); const out=F('emsgout');
