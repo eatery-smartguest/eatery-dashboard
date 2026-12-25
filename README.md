@@ -94,3 +94,6 @@ Copy the day's message in WhatsApp, press "+ Add day": the form reads the clipbo
 
 ## Clipboard fill skips a day that is already saved
 After saving, the same message is still on the clipboard. Opening "+ Add day" again used to refill that day and lead to a replace prompt (visible in Entry_Log as the same day saved twice a few seconds apart). The form now leaves the boxes empty and says the copied message is for a day that is already saved with the same total. Backup branch: `backup-before-clipboard-fix`.
+
+## Fill from any change in the message box
+Phone keyboards insert the clipboard as ordinary input, so the paste event never fired and the Fill button was needed. The message box now fills the form 350 ms after any change when 3 or more fields are recognised, once per new text. Backup branch: `backup-before-input-fill`.

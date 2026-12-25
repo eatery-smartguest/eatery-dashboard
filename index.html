@@ -1439,7 +1439,10 @@ function toData(j){
     };
     F('efill').addEventListener('click',doFill);
     // pasting a message fills the boxes at once; the Fill button stays for typed text
-    F('emsg').addEventListener('paste',()=>setTimeout(()=>{ if(parseDailyMessage(F('emsg').value).found.length>=3) doFill() },0));
+    // phone keyboards insert the clipboard as plain input, not a paste event, so listen to any change; fill once per new text, after a short pause
+    let autoT=0, autoDone='';
+    const auto=()=>{ clearTimeout(autoT); autoT=setTimeout(()=>{ const t=F('emsg').value.trim(); if(t&&t!==autoDone&&parseDailyMessage(t).found.length>=3){ autoDone=t; doFill() } },350) };
+    F('emsg').addEventListener('paste',auto); F('emsg').addEventListener('input',auto);
     F('eform').addEventListener('submit',async e=>{
       e.preventDefault(); if(busy) return;
       const v=check(); showErr(v.errors); const out=F('emsgout');
