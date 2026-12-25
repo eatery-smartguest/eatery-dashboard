@@ -470,6 +470,7 @@ const I18N=(()=>{
    [/^(\d+) days? (?:is|are) missing between the last saved day and this one\.$/,'فيه $1 يوم ناقص بين آخر يوم محفوظ واليوم ده.',1],
    [/^Sales are far from the usual ([\d,]+) for this weekday\. Check the total, unless it was a holiday\.$/,'المبيعات بعيدة عن المعتاد ($1) لنفس يوم الأسبوع. راجع الإجمالي إلا لو كان يوم إجازة.',1],
    [/^Average check ([\d,]+) is far from the usual ([\d,]+)\. Check the guests number\.$/,'متوسط الفاتورة $1 بعيد عن المعتاد ($2). راجع عدد الضيوف.',1],
+   [/^The copied message is for (\d{4}-\d{2}-\d{2}), which is already saved\. Copy the next day\.$/,'الرسالة المنسوخة ليوم $1 وهو محفوظ بالفعل. انسخ اليوم اللي بعده.',1],
    [/^Visa \+ Cash \+ Instapay = ([\d,]+), which is not the total\. You can still save\.$/,'الفيزا + الكاش + إنستاباي = $1، وهذا لا يساوي الإجمالي. يمكنك الحفظ مع ذلك.',1],
    [/^Fix the boxes marked in red: (.+)\.$/,(m,x)=>'أصلح الخانات المعلّمة بالأحمر: '+x.split('. ').map(e=>D[e]||e).join('. ')+'.',1],
    [/^No date or numbers found\. Use lines like "Total\. 368,581\.73" and a date like 31\/10\/2026\.$/,'لم أجد تاريخًا أو أرقامًا. استخدم أسطرًا مثل "Total. 368,581.73" وتاريخًا مثل 31/10/2026.',1],
@@ -1417,7 +1418,11 @@ function toData(j){
       // if the copied text is a daily message, take it straight from the clipboard (the browser may ask once for permission)
       if(navigator.clipboard&&navigator.clipboard.readText) navigator.clipboard.readText().then(t=>{
         if(!t||F('emsg').value||F('etotal').value) return;
-        if(parseDailyMessage(t).found.length>=3){ F('emsg').value=t; doFill() }
+        const pm=parseDailyMessage(t); if(pm.found.length<3) return;
+        // the same message is still on the clipboard right after saving it: do not fill a day that is already saved with the same total
+        const saved=d.days.find(x=>x[0]+'-'+String(x[1]).padStart(2,'0')+'-'+String(x[2]).padStart(2,'0')===pm.values.date);
+        if(saved&&Math.abs(saved[4]-parseFloat(pm.values.total))<1){ F('emsgout').textContent='The copied message is for '+pm.values.date+', which is already saved. Copy the next day.'; return }
+        F('emsg').value=t; doFill()
       }).catch(()=>{});
     });
     F('ecancel').addEventListener('click',()=>dlg.close());

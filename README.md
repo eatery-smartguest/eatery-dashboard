@@ -91,3 +91,6 @@ Instapay began on 22 April 2025 (first payment in the sheet). Before that date t
 
 ## Faster add-day
 Copy the day's message in WhatsApp, press "+ Add day": the form reads the clipboard (the browser may ask once to allow it) and, if it looks like a daily message (3 or more fields found), fills every box at once. Pasting into the message box also fills at once, so the Fill button is only needed for typed text. If the clipboard has something else or access is refused, the form opens normally. Backup branch: `backup-before-quick-paste`.
+
+## Clipboard fill skips a day that is already saved
+After saving, the same message is still on the clipboard. Opening "+ Add day" again used to refill that day and lead to a replace prompt (visible in Entry_Log as the same day saved twice a few seconds apart). The form now leaves the boxes empty and says the copied message is for a day that is already saved with the same total. Backup branch: `backup-before-clipboard-fix`.
